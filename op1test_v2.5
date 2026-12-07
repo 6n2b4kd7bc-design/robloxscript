@@ -1,6 +1,14 @@
 -- language: luau / file: Op1Complete.luau / target: Operation One
--- v7: esp visible/hidden color + silent fov fix + long neck gentle lift
--- PART 1/2: sections 0-14
+-- v8: esp hysteresis fix + bullet trail + hitsound 5952120301
+
+--[[
+    _    _   _  ___  _   _
+   /_\  | \ | |/ _ \| \ | |
+  / _ \ |  \| | | | |  \| |
+ /_/ \_\|_|\__|_| |_|_|\__|
+    < ANON  v8 >
+    crafted for dj  ·  do not distribute
+]]
 
 if getgenv then
     for _, k in ipairs({"_FastReload","_Op1Core","_Op1Silent","_Op1ESP","_Op1Full","_Op1Complete","_Op1FovVisualizer"}) do
@@ -55,7 +63,7 @@ if getgenv then
         end
         getgenv()[k] = nil
     end
-    for _, a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
+    for _, a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
     for _, parent in ipairs({(gethui and gethui()) or nil, game:GetService("CoreGui")}) do
         if parent then local old = parent:FindFirstChild("_Op1HL"); if old then pcall(function() old:Destroy() end) end end
     end
@@ -152,7 +160,8 @@ local CONFIG = {
     lagParticleRateScale=0.3, lagParticleMaxScale=0.5, lagPostFX=true, lagLightingSimplify=true, lagViewmodelSimplify=true,
     espUpdateHz=30, fullbright=false,
     aimWallCheck=false,
-    hitsoundEnabled=true, hitsoundId="rbxassetid://131961136", hitsoundVolume=0.6, hitsoundThrottleMs=40,
+    hitsoundEnabled=true, hitsoundId="rbxassetid://5952120301", hitsoundVolume=0.6, hitsoundThrottleMs=40,
+    trailEnabled=true, trailColor=Color3.fromRGB(255, 230, 120), trailThickness=0.12, trailFadeTime=0.15, trailMaxDist=500,
     weaponMaterialEnabled=false, weaponMaterial=Enum.Material.Neon, weaponColor=Color3.fromRGB(0,255,150),
     fovLockEnabled=true, fovLockValue=120,
     longNeckEnabled=false, longNeckMode="lift", longNeckHeight=8,
@@ -268,7 +277,6 @@ local function worldToScreen(pos) local sp,on= Camera:WorldToViewportPoint(pos);
 local function fovRadius(deg) local vp=Camera.ViewportSize; return math.tan(math.rad(deg)/2)/math.tan(math.rad(Camera.FieldOfView)/2)*(vp.Y/2) end
 local function screenDist(sp) local vp=Camera.ViewportSize; return (sp-Vector2.new(vp.X/2,vp.Y/2)).Magnitude end
 
--- raycast: only exclude camera + own char + own items. Everything else is hittable.
 local function isVisible(targetPart)
     if not targetPart or not targetPart.Parent then return false end
     local origin = Camera.CFrame.Position
@@ -283,6 +291,14 @@ local function isVisible(targetPart)
     if result.Instance == targetPart then return true end
     if result.Instance.Parent == targetPart.Parent then return true end
     if result.Instance:IsDescendantOf(targetPart.Parent) then return true end
+    return false
+end
+local function isVisibleMulti(model)
+    if not model then return false end
+    for _, n in ipairs({"head","Head","torso","Torso","collision","Root","hip1","hip2"}) do
+        local p = model:FindFirstChild(n)
+        if p and p:IsA("BasePart") and isVisible(p) then return true end
+    end
     return false
 end
 
@@ -497,7 +513,7 @@ local function startSpam()
 end
 
 -- =========================================================
--- Actor V5 (FOV pixel check fixed)
+-- Actor V5 (with shot record + fallback trail)
 -- =========================================================
 local ACTOR_V5 = [==[
 local W = workspace
@@ -569,6 +585,14 @@ local function getFovAnchor()
     return m
 end
 
+local function recordShot(toPos)
+    if not toPos then return end
+    local from = C.CFrame.Position + C.CFrame.LookVector * 3
+    W:SetAttribute("_Op1ShotFrom", from)
+    W:SetAttribute("_Op1ShotTo", toPos)
+    W:SetAttribute("_Op1ShotTime", os.clock())
+end
+
 UV(original_send, 1, setmetatable({}, {
     __index = function(_, k)
         if k ~= "validate_position" then return R[k] end
@@ -593,6 +617,7 @@ UV(original_send, 1, setmetatable({}, {
             if c then
                 local cf = D.getstack(2, 3)
                 if typeof(cf) == "CFrame" then D.setstack(2, 5, CFrame.lookAt(cf.Position, c)) end
+                recordShot(c)
             end
             return R.validate_position(o, t, r)
         end
@@ -605,9 +630,23 @@ local function fireMult()
     if n > 20 then n = 20 end
     return math.floor(n)
 end
+
+local function fallbackTrail()
+    local lastT = W:GetAttribute("_Op1ShotTime") or 0
+    if os.clock() - lastT < 0.05 then return end
+    local origin = C.CFrame.Position + C.CFrame.LookVector * 3
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Exclude
+    rp.FilterDescendantsInstances = {C, LP.Character}
+    local res = W:Raycast(origin, C.CFrame.LookVector * 500, rp)
+    local hit = res and res.Position or (origin + C.CFrame.LookVector * 500)
+    recordShot(hit)
+end
+
 G.send_shoot = function(...)
     local n = fireMult()
     local args = table.pack(...)
+    pcall(fallbackTrail)
     local first = table.pack(original_send(table.unpack(args, 1, args.n)))
     for i = 2, n do pcall(original_send, table.unpack(args, 1, args.n)) end
     return table.unpack(first, 1, first.n)
@@ -626,7 +665,56 @@ local function installActorSilent()
 end
 
 -- =========================================================
--- ESP (visible / hidden dual color)
+-- Bullet Trail
+-- =========================================================
+local lastTrailTime = 0
+local function spawnBulletTrail(from, to)
+    if not CONFIG.trailEnabled then return end
+    local delta = to - from
+    local dist = delta.Magnitude
+    if dist < 2 then return end
+    if dist > CONFIG.trailMaxDist then
+        to = from + delta.Unit * CONFIG.trailMaxDist
+        dist = CONFIG.trailMaxDist
+    end
+    local mid = from + (to - from) * 0.5
+    local part = Instance.new("Part")
+    part.Name = "_Op1Trail"
+    part.Anchored = true
+    part.CanCollide = false
+    part.CanQuery = false
+    part.CanTouch = false
+    part.Massless = true
+    part.Material = Enum.Material.Neon
+    part.Color = CONFIG.trailColor
+    part.Size = Vector3.new(CONFIG.trailThickness, CONFIG.trailThickness, dist)
+    part.CFrame = CFrame.lookAt(mid, to)
+    part.Transparency = 0.1
+    part.Parent = Workspace.CurrentCamera
+    local steps = 8
+    task.spawn(function()
+        for i = 1, steps do
+            if not part.Parent then return end
+            part.Transparency = 0.1 + (i / steps) * 0.9
+            task.wait(CONFIG.trailFadeTime / steps)
+        end
+        pcall(function() part:Destroy() end)
+    end)
+end
+bind(RunService.Heartbeat, function()
+    if not CONFIG.trailEnabled then return end
+    local t = Workspace:GetAttribute("_Op1ShotTime")
+    if type(t) ~= "number" or t == lastTrailTime then return end
+    lastTrailTime = t
+    local from = Workspace:GetAttribute("_Op1ShotFrom")
+    local to = Workspace:GetAttribute("_Op1ShotTo")
+    if typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+        spawnBulletTrail(from, to)
+    end
+end)
+
+-- =========================================================
+-- ESP (no destroy on invisible + hysteresis + multi-part raycast)
 -- =========================================================
 local function isLocalViewmodel(name) return name=="LocalViewmodel" or name:lower():find("local") end
 local function clearVmESPFor(vmModel)
@@ -679,6 +767,7 @@ local function ensureVmBillboard(vmModel, head, dist, color)
         end
     end
     bb.Adornee = head
+    bb.Enabled = true
     local nameLbl = bb:FindFirstChild("name"); local distLbl = bb:FindFirstChild("dist")
     if nameLbl then nameLbl.Visible = CONFIG.espName; nameLbl.Text = vmModel.Name; nameLbl.TextColor3 = color end
     if distLbl then distLbl.Visible = CONFIG.espDistance; distLbl.Text = ("[%dm]"):format(math.floor(dist)); distLbl.TextColor3 = color end
@@ -694,13 +783,16 @@ local function ensureVmBox(vmModel, head, color)
     end
     box.Adornee = head; box.Size = Vector3.new(3, 6, 2)
     box.Color3 = color; box.Transparency = CONFIG.espBoxTransparency
+    box.Visible = true
 end
+local VM_STATE = setmetatable({}, {__mode = "k"})
 local function renderViewmodelsESP()
     if not CONFIG.espEnabled then clearAllVmESP(); return end
     local V = Workspace:FindFirstChild("Viewmodels")
     if not V then state.espCount = 0; return end
     local present, count, visibleCount = {}, 0, 0
     local lpName = LP.Name:lower()
+    local now = os.clock()
     for _, vm in ipairs(V:GetChildren()) do
         if vm:IsA("Model") then
             local nm = vm.Name:lower()
@@ -709,12 +801,17 @@ local function renderViewmodelsESP()
                 local head = vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
                 local visible = true
                 if CONFIG.espWallCheck and head then
-                    visible = isVisible(head)
+                    visible = isVisibleMulti(vm)
                 end
+                local vs = VM_STATE[vm]
+                if not vs then vs = {lastVisible = 0}; VM_STATE[vm] = vs end
+                if visible then vs.lastVisible = now end
+                local effVisible = visible or (now - vs.lastVisible < 0.2)
+
                 local color, fillT, outlineT, showIt
                 if CONFIG.espWallCheck then
-                    if visible then
-                        visibleCount = visibleCount + 1
+                    if effVisible then
+                        if visible then visibleCount = visibleCount + 1 end
                         color = CONFIG.espVisibleColor
                         fillT = CONFIG.espFillTransparency
                         outlineT = CONFIG.espOutlineTransparency
@@ -736,6 +833,7 @@ local function renderViewmodelsESP()
                     showIt = true
                     if visible then visibleCount = visibleCount + 1 end
                 end
+
                 if showIt then
                     if CONFIG.espHighlight then ensureVmHighlight(vm, color, fillT, outlineT) end
                     if head and head:IsA("BasePart") then
@@ -747,7 +845,9 @@ local function renderViewmodelsESP()
                         end
                     end
                 else
-                    clearVmESPFor(vm)
+                    local hl = state.vmHighlights[vm]; if hl then hl.Enabled = false end
+                    local bb = state.vmBillboards[vm]; if bb then bb.Enabled = false end
+                    local box = state.vmBoxes[vm]; if box then box.Visible = false end
                 end
             end
         end
@@ -931,7 +1031,7 @@ end
 bind(RunService.Heartbeat, applyFovLock)
 
 -- =========================================================
--- Long Neck (lift default, gentle height)
+-- Long Neck
 -- =========================================================
 local function lnRestorePart(part)
     local o = INSTANCE.lnOrig[part]
@@ -1003,7 +1103,7 @@ end)
 -- UI
 -- =========================================================
 local okW, Window = pcall(function()
-    return Library:CreateWindow({ Title="Op1 Complete", Footer="v7 · dual ESP · LN lift", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
+    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v8 · dual ESP · trail", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
 end)
 if not okW or not Window then warn("[Op1C] CreateWindow failed"); return end
 INSTANCE.Window = Window
@@ -1147,6 +1247,13 @@ HS:AddSlider("HitsoundThrottle",{Text="最小間隔", Default=40, Min=0, Max=500
 HS:AddButton({Text="テスト再生", Func=function() playHitSound(); Library:Notify({Title="Hitsound", Description="played", Time=2}) end})
 HS:AddButton({Text="hit リモート再スキャン", Func=function() bindHitsound(); Library:Notify({Title="Hitsound", Description="rescanned", Time=2}) end})
 
+local TR = Tabs.Weapon:AddGroupbox({Side="Left", Name="Bullet Trail", IconName="zap"})
+TR:AddToggle("TrailEnabled",{Text="弾道エフェクト", Default=CONFIG.trailEnabled, Callback=function(v) CONFIG.trailEnabled=v end})
+TR:AddLabel("色"):AddColorPicker("TrailColor",{Default=CONFIG.trailColor, Title="弾道の色", Callback=function(c) CONFIG.trailColor=c end})
+TR:AddSlider("TrailThick",{Text="太さ", Default=12, Min=1, Max=50, Rounding=0, Suffix=" x0.01", Callback=function(v) CONFIG.trailThickness=v/100 end})
+TR:AddSlider("TrailFade",{Text="消えるまで", Default=15, Min=3, Max=100, Rounding=0, Suffix=" x0.01s", Callback=function(v) CONFIG.trailFadeTime=v/100 end})
+TR:AddSlider("TrailMaxDist",{Text="最大距離", Default=500, Min=50, Max=2000, Rounding=0, Suffix=" studs", Callback=function(v) CONFIG.trailMaxDist=v end})
+
 local WM = Tabs.Weapon:AddGroupbox({Side="Right", Name="Weapon Skin", IconName="palette"})
 WM:AddToggle("WeaponMatEnabled",{Text="自武器の素材変更", Default=CONFIG.weaponMaterialEnabled, Callback=function(v)
     CONFIG.weaponMaterialEnabled=v
@@ -1195,7 +1302,6 @@ LNMain:AddSlider("LNHeight",{Text="高さ", Default=8, Min=1, Max=100, Rounding=
 end})
 LNMain:AddDivider()
 LNMain:AddLabel("lift = 浮かせる / stretch = サイズ伸ばす / lower = 下げる / squash = 潰す")
-LNMain:AddLabel("lift はデフォ 8 で軽く浮く。stretch は Size.Y がサーバーで戻る場合あり")
 
 -- NoClip
 local NcG = Tabs.NoClip:AddGroupbox({Side="Left", Name="NoClip", IconName="ghost"})
@@ -1275,7 +1381,7 @@ Dbg:AddButton({Text="Silent 状態ダンプ", Func=function()
 end})
 Dbg:AddButton({Text="Actor V5 再インストール", Func=function() local ok,msg=installActorSilent(); Library:Notify({Title="Actor V5", Description=tostring(msg), Time=3}) end})
 Dbg:AddButton({Text="Long Neck リストア", Func=function() lnRestoreAll(); Library:Notify({Title="LongNeck", Description="cleared", Time=2}) end})
-Dbg:AddButton({Text="isVisible テスト（最寄り敵 head）", Func=function()
+Dbg:AddButton({Text="isVisible テスト（最寄り敵）", Func=function()
     local best, bd = nil, math.huge
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LP and isAlive(plr) then
@@ -1285,6 +1391,12 @@ Dbg:AddButton({Text="isVisible テスト（最寄り敵 head）", Func=function(
     end
     if not best then print("[Op1C/Vis] no target"); return end
     print(("[Op1C/Vis] %s dist=%.1f visible=%s"):format(best:GetFullName(), bd, tostring(isVisible(best))))
+end})
+Dbg:AddButton({Text="弾道テスト（正面500stud）", Func=function()
+    local from = Camera.CFrame.Position + Camera.CFrame.LookVector * 3
+    local to = from + Camera.CFrame.LookVector * 500
+    spawnBulletTrail(from, to)
+    Library:Notify({Title="Trail", Description="spawned", Time=2})
 end})
 
 -- UI Settings
@@ -1354,10 +1466,10 @@ Library:OnUnload(function()
     clearAllVmESP(); unhideAll(); disableNoClip(); restoreAntiLag()
     restoreWeaponMaterial(); lnRestoreAll()
     if INSTANCE.espFolder then pcall(function() INSTANCE.espFolder:Destroy() end) end
-    for _,a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
+    for _,a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
     if getgenv then getgenv()._Op1Complete = nil end
     warn("[Op1C] unloaded")
 end)
 
-log("Ready", ("Op1 Complete v7 · zero=%d gun=%d actor=%s fov=%d LN=%s/%s")
-    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, CONFIG.longNeckMode, tostring(CONFIG.longNeckHeight)))
+log("Ready", ("ANON v8 ready · zero=%d gun=%d actor=%s fov=%d trail=%s hitsound=%s")
+    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, tostring(CONFIG.trailEnabled), CONFIG.hitsoundId))
