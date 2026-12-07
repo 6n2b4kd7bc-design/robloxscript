@@ -1,15 +1,102 @@
 -- language: luau / file: Op1Complete.luau / target: Operation One
--- v8: esp hysteresis fix + bullet trail + hitsound 5952120301
+-- v9: esp self-exclusion fix + silent reliability fix + loading screen
 
 --[[
     _    _   _  ___  _   _
    /_\  | \ | |/ _ \| \ | |
   / _ \ |  \| | | | |  \| |
  /_/ \_\|_|\__|_| |_|_|\__|
-    < ANON  v8 >
+    < ANON  v9 >
     crafted for dj  ·  do not distribute
 ]]
 
+-- =========================================================
+-- -1. Loading Screen（Library より先に表示）
+-- =========================================================
+local TweenService = game:GetService("TweenService")
+local LoadingPlayer = game:GetService("Players").LocalPlayer
+local LoadGui, LoadBg, LoadFill, LoadStatus, LoadTitle
+do
+    local pg = LoadingPlayer:FindFirstChild("PlayerGui")
+    if not pg then
+        local ok = pcall(function() LoadingPlayer:WaitForChild("PlayerGui", 5) end)
+        pg = LoadingPlayer:FindFirstChild("PlayerGui")
+    end
+    local parent = pg or game:GetService("CoreGui")
+    local old = parent:FindFirstChild("_Op1Loading")
+    if old then pcall(function() old:Destroy() end) end
+
+    LoadGui = Instance.new("ScreenGui")
+    LoadGui.Name = "_Op1Loading"
+    LoadGui.ResetOnSpawn = false
+    LoadGui.IgnoreGuiInset = true
+    LoadGui.DisplayOrder = 999
+    LoadGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    LoadGui.Parent = parent
+
+    LoadBg = Instance.new("Frame")
+    LoadBg.Size = UDim2.fromScale(1, 1)
+    LoadBg.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+    LoadBg.BorderSizePixel = 0
+    LoadBg.Parent = LoadGui
+
+    LoadTitle = Instance.new("TextLabel")
+    LoadTitle.Size = UDim2.new(0, 500, 0, 80)
+    LoadTitle.Position = UDim2.new(0.5, -250, 0.5, -110)
+    LoadTitle.BackgroundTransparency = 1
+    LoadTitle.Font = Enum.Font.GothamBold
+    LoadTitle.TextSize = 42
+    LoadTitle.TextColor3 = Color3.fromRGB(0, 255, 140)
+    LoadTitle.Text = "_/-|\\<> ANON"
+    LoadTitle.Parent = LoadGui
+
+    local sub = Instance.new("TextLabel")
+    sub.Size = UDim2.new(0, 500, 0, 18)
+    sub.Position = UDim2.new(0.5, -250, 0.5, -25)
+    sub.BackgroundTransparency = 1
+    sub.Font = Enum.Font.Gotham
+    sub.TextSize = 13
+    sub.TextColor3 = Color3.fromRGB(120, 130, 150)
+    sub.Text = "operation one · v9"
+    sub.Parent = LoadGui
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(0, 500, 0, 6)
+    barBg.Position = UDim2.new(0.5, -250, 0.5, 20)
+    barBg.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = LoadGui
+    Instance.new("UICorner", barBg).CornerRadius = UDim.new(0, 3)
+
+    LoadFill = Instance.new("Frame")
+    LoadFill.Size = UDim2.fromScale(0, 1)
+    LoadFill.BackgroundColor3 = Color3.fromRGB(0, 255, 140)
+    LoadFill.BorderSizePixel = 0
+    LoadFill.Parent = barBg
+    Instance.new("UICorner", LoadFill).CornerRadius = UDim.new(0, 3)
+
+    LoadStatus = Instance.new("TextLabel")
+    LoadStatus.Size = UDim2.new(0, 500, 0, 18)
+    LoadStatus.Position = UDim2.new(0.5, -250, 0.5, 36)
+    LoadStatus.BackgroundTransparency = 1
+    LoadStatus.Font = Enum.Font.Gotham
+    LoadStatus.TextSize = 12
+    LoadStatus.TextColor3 = Color3.fromRGB(100, 110, 130)
+    LoadStatus.Text = "initializing"
+    LoadStatus.Parent = LoadGui
+end
+local function setProgress(pct, msg)
+    if not LoadFill or not LoadFill.Parent then return end
+    pcall(function()
+        TweenService:Create(LoadFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {Size = UDim2.fromScale(pct/100, 1)}):Play()
+    end)
+    if msg and LoadStatus then LoadStatus.Text = msg end
+end
+setProgress(3, "banner")
+
+-- =========================================================
+-- 0. 旧ツール撤収
+-- =========================================================
 if getgenv then
     for _, k in ipairs({"_FastReload","_Op1Core","_Op1Silent","_Op1ESP","_Op1Full","_Op1Complete","_Op1FovVisualizer"}) do
         local p = getgenv()[k]
@@ -67,13 +154,16 @@ if getgenv then
     for _, parent in ipairs({(gethui and gethui()) or nil, game:GetService("CoreGui")}) do
         if parent then local old = parent:FindFirstChild("_Op1HL"); if old then pcall(function() old:Destroy() end) end end
     end
-    local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+    local pg = LoadingPlayer:FindFirstChild("PlayerGui")
     if pg then
         for _, g in ipairs(pg:GetChildren()) do
-            if g.Name:find("Op1") or g.Name == "Obsidian" or g.Name == "Fast Reload" then pcall(function() g:Destroy() end) end
+            if g.Name:find("Op1") and g.Name ~= "_Op1Loading" then pcall(function() g:Destroy() end) end
+            if g.Name == "Obsidian" or g.Name == "Fast Reload" then pcall(function() g:Destroy() end) end
         end
     end
 end
+setProgress(10, "cleanup done")
+
 local INSTANCE = {
     conns = {}, drawn = {}, boxes = {}, billboards = {}, highlights = {},
     watched = {}, hidden = {}, collideOrig = {}, antiLagOrig = {},
@@ -84,6 +174,10 @@ local INSTANCE = {
 }
 if getgenv then getgenv()._Op1Complete = INSTANCE end
 
+-- =========================================================
+-- 1. Library
+-- =========================================================
+setProgress(15, "loading library")
 local function tryHttpGet(url)
     local ok, body = pcall(function() return game:HttpGet(url, true) end)
     if ok and type(body) == "string" and #body > 100 then return body end
@@ -101,14 +195,21 @@ local function loadModule(path)
     end
 end
 local Library = loadModule("Library.lua")
-if type(Library) ~= "table" then warn("[Op1C] Library unavailable"); return end
+if type(Library) ~= "table" then
+    if LoadStatus then LoadStatus.Text = "library load FAILED"; LoadStatus.TextColor3 = Color3.fromRGB(255,80,80) end
+    warn("[Op1C] Library unavailable"); return
+end
 INSTANCE.Library = Library
 local ThemeManager = loadModule("addons/ThemeManager.lua")
 local SaveManager  = loadModule("addons/SaveManager.lua")
 Library.ForceCheckbox = false
 Library.ShowToggleFrameInKeybinds = true
 local Options = Library.Options
+setProgress(35, "library ready")
 
+-- =========================================================
+-- 2. サービス
+-- =========================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -120,6 +221,7 @@ local SoundService = game:GetService("SoundService")
 local Camera = Workspace.CurrentCamera
 local LP = Players.LocalPlayer
 local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+setProgress(40, "services ready")
 
 local function bind(sig, fn) local c = sig:Connect(fn); INSTANCE.conns[#INSTANCE.conns+1] = c; return c end
 local function log(tag, msg) print(("[Op1C/%s] %s"):format(tag, tostring(msg))) end
@@ -137,6 +239,9 @@ local function ensureHLContainer()
     INSTANCE.hlContainer = sg; return sg
 end
 
+-- =========================================================
+-- 3. CONFIG / STATE
+-- =========================================================
 local CONFIG = {
     aimEnabled=false, aimPart="collision", aimFov=100, aimSmooth=0.35, aimMaxDist=500, aimTeamCheck=true,
     silentEnabled=false, silentFov=250, fovVisible=true, fovColor=Color3.fromRGB(0,255,140),
@@ -176,6 +281,7 @@ local state = {
     lastReload=0, lastTrigger=0, lastEsp=0, lastTick=0,
     actorVersion=0,
 }
+setProgress(45, "config")
 
 local function syncSilentAttrs()
     pcall(function()
@@ -187,6 +293,9 @@ local function syncSilentAttrs()
     end)
 end
 
+-- =========================================================
+-- 4. FOV GUI
+-- =========================================================
 local function buildFovGui()
     local pg = LP:FindFirstChild("PlayerGui"); if not pg then return end
     local old = pg:FindFirstChild("_Op1FovCircle"); if old then old:Destroy() end
@@ -238,7 +347,11 @@ local function setFovVisible(v)
     if not INSTANCE.fovGui or not INSTANCE.fovGui.Parent then buildFovGui() end
     if INSTANCE.fovGui then INSTANCE.fovGui.Enabled = v and CONFIG.silentEnabled end
 end
+setProgress(50, "fov circle")
 
+-- =========================================================
+-- 5. キャラ構造ヘルパー
+-- =========================================================
 local AIM_PART_NAMES = { Head={"head","Head"}, Torso={"torso","Torso"}, Collision={"collision"}, Hip={"hip1","hip2"} }
 local function getPlayerModel(plr)
     if not plr then return nil end
@@ -277,6 +390,7 @@ local function worldToScreen(pos) local sp,on= Camera:WorldToViewportPoint(pos);
 local function fovRadius(deg) local vp=Camera.ViewportSize; return math.tan(math.rad(deg)/2)/math.tan(math.rad(Camera.FieldOfView)/2)*(vp.Y/2) end
 local function screenDist(sp) local vp=Camera.ViewportSize; return (sp-Vector2.new(vp.X/2,vp.Y/2)).Magnitude end
 
+-- raycast: own viewmodel も除外（これが漏れてて赤発光が機能してなかった）
 local function isVisible(targetPart)
     if not targetPart or not targetPart.Parent then return false end
     local origin = Camera.CFrame.Position
@@ -285,6 +399,12 @@ local function isVisible(targetPart)
     local ignore = {Camera}
     if LP.Character then ignore[#ignore+1] = LP.Character end
     local lpItems = LP:FindFirstChild("Items"); if lpItems then ignore[#ignore+1] = lpItems end
+    local V = Workspace:FindFirstChild("Viewmodels")
+    if V then
+        local localVM = V:FindFirstChild("LocalViewmodel"); if localVM then ignore[#ignore+1] = localVM end
+        local ownVM = V:FindFirstChild(LP.Name); if ownVM then ignore[#ignore+1] = ownVM end
+        local ownItems = V:FindFirstChild("Items"); if ownItems then ignore[#ignore+1] = ownItems end
+    end
     rp.FilterDescendantsInstances = ignore
     local result = Workspace:Raycast(origin, targetPart.Position - origin, rp)
     if not result then return true end
@@ -302,6 +422,9 @@ local function isVisibleMulti(model)
     return false
 end
 
+-- =========================================================
+-- 6. NoClip
+-- =========================================================
 local function findCollisionParts()
     local list, seen = {}, {}
     local pm = Workspace:FindFirstChild(LP.Name)
@@ -327,6 +450,9 @@ local function disableNoClip()
     table.clear(state.collideOrig); state.noClipParts=0
 end
 
+-- =========================================================
+-- 7. Anti Smoke / Flash
+-- =========================================================
 local function saveOrig(obj)
     if obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("ScreenGui") then return obj.Enabled
     elseif obj:IsA("Decal") or obj:IsA("BasePart") then return obj.Transparency
@@ -397,6 +523,9 @@ watchCulling(Workspace); watchCulling(LP); watchCulling(ReplicatedStorage)
 bind(Players.PlayerAdded, function(p) watchCulling(p) end)
 bind(LP.ChildAdded, function(c) if c.Name=="PlayerGui" then task.wait(1); scanAll(c); watchCulling(c) end end)
 
+-- =========================================================
+-- 8. Anti-Lag
+-- =========================================================
 local function applyAntiLagSingle(obj)
     if not obj or state.antiLagOrig[obj]~=nil then return false end
     if obj:IsA("MeshPart") and CONFIG.lagMeshPerf then state.antiLagOrig[obj]={kind="mesh",rf=obj.RenderFidelity}; obj.RenderFidelity=Enum.RenderFidelity.Performance; state.lagMesh=state.lagMesh+1; return true end
@@ -434,6 +563,9 @@ local function restoreAntiLag()
     end)
 end
 
+-- =========================================================
+-- 9. Recoil / Spread / Gun values
+-- =========================================================
 local ZERO_NAMES = { recoil_up=true, recoil_side=true, spread=true }
 local function watchZero(nv)
     if state.watched[nv] then return end
@@ -511,10 +643,11 @@ local function startSpam()
         if CONFIG.autoReload and now-state.lastReload >= CONFIG.autoReloadMs/1000 then fireReload() end
     end)
 end
-
+setProgress(55, "helpers ready")
 -- =========================================================
--- Actor V5 (with shot record + fallback trail)
+-- 10. Actor V5（silent 安定版）
 -- =========================================================
+setProgress(60, "installing actor")
 local ACTOR_V5 = [==[
 local W = workspace
 local P = game.Players
@@ -562,7 +695,7 @@ local function collectEnemies()
             local nm = x.Name:lower()
             if not nm:find("local") and not nm:find(lpName) then
                 local h = x:FindFirstChild("head") or x:FindFirstChild("Head") or x:FindFirstChild("Root")
-                if h and h:IsA("BasePart") and h.Transparency < 1 then
+                if h and h:IsA("BasePart") then
                     seen[x] = true
                     table.insert(out, {model = x, part = h})
                 end
@@ -598,7 +731,6 @@ UV(original_send, 1, setmetatable({}, {
         if k ~= "validate_position" then return R[k] end
         return function(o, t, r)
             if W:GetAttribute("_Op1SilentEnabled") == false then return R.validate_position(o, t, r) end
-            if not D.traceback():find("send_shoot") then return R.validate_position(o, t, r) end
             local fovPx = W:GetAttribute("_Op1SilentFov")
             if type(fovPx) ~= "number" or fovPx < 1 then fovPx = 250 end
             local anchor = getFovAnchor()
@@ -637,7 +769,9 @@ local function fallbackTrail()
     local origin = C.CFrame.Position + C.CFrame.LookVector * 3
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
-    rp.FilterDescendantsInstances = {C, LP.Character}
+    local ign = {C}
+    if LP.Character then ign[#ign+1] = LP.Character end
+    rp.FilterDescendantsInstances = ign
     local res = W:Raycast(origin, C.CFrame.LookVector * 500, rp)
     local hit = res and res.Position or (origin + C.CFrame.LookVector * 500)
     recordShot(hit)
@@ -665,7 +799,7 @@ local function installActorSilent()
 end
 
 -- =========================================================
--- Bullet Trail
+-- 11. Bullet Trail
 -- =========================================================
 local lastTrailTime = 0
 local function spawnBulletTrail(from, to)
@@ -714,8 +848,9 @@ bind(RunService.Heartbeat, function()
 end)
 
 -- =========================================================
--- ESP (no destroy on invisible + hysteresis + multi-part raycast)
+-- 12. ESP（isVisible は Part 1 で修正済み：own viewmodel 除外）
 -- =========================================================
+setProgress(68, "esp")
 local function isLocalViewmodel(name) return name=="LocalViewmodel" or name:lower():find("local") end
 local function clearVmESPFor(vmModel)
     for _,tbl in ipairs({state.vmHighlights,state.vmBillboards,state.vmBoxes}) do
@@ -858,6 +993,9 @@ local function renderViewmodelsESP()
     state.espCount = count; state.visibleTargets = visibleCount
 end
 
+-- =========================================================
+-- 13. Aimbot / Trigger / Visuals
+-- =========================================================
 local function findAimTarget(fovDeg, maxDist, teamCheck, partName)
     local best, bestScore = nil, math.huge; local radius = fovRadius(fovDeg)
     for _, plr in ipairs(Players:GetPlayers()) do
@@ -938,9 +1076,11 @@ bind(UserInputService.JumpRequest, function()
     pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
 end)
 bind(LP.CharacterAdded, function() task.wait(0.6); pcall(applyMovementValues); pcall(startMovementApply) end)
+
 -- =========================================================
--- Hitsound
+-- 14. Hitsound / Weapon Skin / FOV Lock / Long Neck
 -- =========================================================
+setProgress(76, "hitsound")
 local hitsoundBound = INSTANCE.hitsoundBound
 local function getHitRemotes()
     local out = {}
@@ -985,9 +1125,6 @@ end
 bindHitsound()
 bind(LP.CharacterAdded, function() task.wait(1); bindHitsound() end)
 
--- =========================================================
--- Weapon skin
--- =========================================================
 local function applyWeaponMaterial()
     if not CONFIG.weaponMaterialEnabled then return end
     local vm = Workspace:FindFirstChild("Viewmodels")
@@ -998,29 +1135,20 @@ local function applyWeaponMaterial()
             if INSTANCE.wmOrig[d] == nil then
                 INSTANCE.wmOrig[d] = { mat = d.Material, color = d.Color }
             end
-            pcall(function()
-                d.Material = CONFIG.weaponMaterial
-                d.Color = CONFIG.weaponColor
-            end)
+            pcall(function() d.Material = CONFIG.weaponMaterial; d.Color = CONFIG.weaponColor end)
         end
     end
 end
 local function restoreWeaponMaterial()
     for part, o in pairs(INSTANCE.wmOrig) do
         if part and part.Parent then
-            pcall(function()
-                part.Material = o.mat
-                part.Color = o.color
-            end)
+            pcall(function() part.Material = o.mat; part.Color = o.color end)
         end
     end
     table.clear(INSTANCE.wmOrig)
 end
 bind(LP.CharacterAdded, function() task.wait(1); applyWeaponMaterial() end)
 
--- =========================================================
--- Camera FOV lock
--- =========================================================
 local function applyFovLock()
     if not CONFIG.fovLockEnabled then return end
     local cam = Workspace.CurrentCamera
@@ -1030,18 +1158,11 @@ local function applyFovLock()
 end
 bind(RunService.Heartbeat, applyFovLock)
 
--- =========================================================
--- Long Neck
--- =========================================================
 local function lnRestorePart(part)
     local o = INSTANCE.lnOrig[part]
     if not o then return end
     if part and part.Parent then
-        pcall(function()
-            part.Size = o.size
-            part.CFrame = o.cframe
-            part.Anchored = o.anchored
-        end)
+        pcall(function() part.Size = o.size; part.CFrame = o.cframe; part.Anchored = o.anchored end)
     end
     INSTANCE.lnOrig[part] = nil
 end
@@ -1051,28 +1172,19 @@ end
 local function lnApplyOne(part)
     if not part or not part.Parent then return end
     if INSTANCE.lnOrig[part] == nil then
-        INSTANCE.lnOrig[part] = {
-            size = part.Size,
-            cframe = part.CFrame,
-            anchored = part.Anchored,
-        }
+        INSTANCE.lnOrig[part] = { size = part.Size, cframe = part.CFrame, anchored = part.Anchored }
     end
     local o = INSTANCE.lnOrig[part]
-    local baseSize = o.size
-    local baseCF = o.cframe
-    local h = CONFIG.longNeckHeight
-    local mode = CONFIG.longNeckMode
-
+    local baseSize = o.size; local baseCF = o.cframe
+    local h = CONFIG.longNeckHeight; local mode = CONFIG.longNeckMode
     if mode == "stretch" then
         local newSize = Vector3.new(baseSize.X, baseSize.Y + h, baseSize.Z)
         local newCF = baseCF * CFrame.new(0, h / 2, 0)
         pcall(function() part.Size = newSize; part.CFrame = newCF end)
     elseif mode == "lift" then
-        local newCF = baseCF * CFrame.new(0, h, 0)
-        pcall(function() part.CFrame = newCF end)
+        pcall(function() part.CFrame = baseCF * CFrame.new(0, h, 0) end)
     elseif mode == "lower" then
-        local newCF = baseCF * CFrame.new(0, -h, 0)
-        pcall(function() part.CFrame = newCF end)
+        pcall(function() part.CFrame = baseCF * CFrame.new(0, -h, 0) end)
     elseif mode == "squash" then
         local newSize = Vector3.new(baseSize.X, baseSize.Y * 0.4, baseSize.Z)
         local newCF = baseCF * CFrame.new(0, (baseSize.Y - newSize.Y) / 2 + h, 0)
@@ -1100,12 +1212,16 @@ bind(LP.CharacterAdded, function()
 end)
 
 -- =========================================================
--- UI
+-- 15. UI
 -- =========================================================
+setProgress(82, "building ui")
 local okW, Window = pcall(function()
-    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v8 · dual ESP · trail", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
+    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v9 · loading · silent fix", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
 end)
-if not okW or not Window then warn("[Op1C] CreateWindow failed"); return end
+if not okW or not Window then
+    if LoadStatus then LoadStatus.Text = "UI build FAILED"; LoadStatus.TextColor3 = Color3.fromRGB(255,80,80) end
+    warn("[Op1C] CreateWindow failed"); return
+end
 INSTANCE.Window = Window
 local Tabs = {
     Combat=Window:AddTab("Combat","crosshair"), ESP=Window:AddTab("ESP (Viewmodel)","eye"), Weapon=Window:AddTab("Weapon","target"),
@@ -1408,20 +1524,39 @@ MenuG:AddButton({Text="アンロード", Func=function() Library:Unload() end})
 Library.ToggleKeybind = Options.MenuKeybind
 
 -- =========================================================
--- Init
+-- 16. Init + Loading 完了
 -- =========================================================
+setProgress(88, "init")
 ensureEspFolder()
 ensureHLContainer()
 buildFovGui()
 syncSilentAttrs()
 
 local zN = scanZeroTargets()
+setProgress(91, "scanning zero targets")
 local gN = scanGunValues()
+setProgress(94, "installing actor")
 local actorOk, actorMsg = installActorSilent()
 log("Silent", ("actor=%s %s"):format(tostring(actorOk), tostring(actorMsg)))
 scanAllCullable()
 applyVisuals()
 applyFovLock()
+setProgress(100, "ready")
+
+task.delay(0.4, function()
+    if LoadGui then
+        pcall(function()
+            TweenService:Create(LoadGui, TweenInfo.new(0.35), {["_"]=nil}):Play()
+            for _, d in ipairs(LoadGui:GetDescendants()) do
+                if d:IsA("Frame") or d:IsA("TextLabel") then
+                    pcall(function() TweenService:Create(d, TweenInfo.new(0.3), {BackgroundTransparency=1, TextTransparency=1}):Play() end)
+                end
+            end
+            task.wait(0.45)
+            if LoadGui then LoadGui:Destroy() end
+        end)
+    end
+end)
 
 bind(LP.CharacterAdded, function()
     task.wait(1)
@@ -1439,7 +1574,7 @@ task.spawn(function()
         if CONFIG.aimEnabled and state.aimActive then pcall(aimStep) end
         pcall(triggerStep)
         if now - state.lastEsp >= 1/CONFIG.espUpdateHz then state.lastEsp=now; pcall(renderViewmodelsESP) end
-        if now - state.lastTick >= 1/4 then state.lastTick=now; updateLabels() end
+        if now - state.lastTick >= 1/4 then state.lastTick=now; pcall(updateLabels) end
     end
 end)
 
@@ -1471,5 +1606,5 @@ Library:OnUnload(function()
     warn("[Op1C] unloaded")
 end)
 
-log("Ready", ("ANON v8 ready · zero=%d gun=%d actor=%s fov=%d trail=%s hitsound=%s")
+log("Ready", ("ANON v9 ready · zero=%d gun=%d actor=%s fov=%d trail=%s hitsound=%s")
     :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, tostring(CONFIG.trailEnabled), CONFIG.hitsoundId))
