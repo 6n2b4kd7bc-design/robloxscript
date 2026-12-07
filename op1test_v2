@@ -1,6 +1,6 @@
 -- language: luau / file: Op1Complete.luau / target: Operation One
--- v6: silent V5 + hitsound + aimbot wall + esp raycast + weapon skin + fov120 + long neck
--- PART 1/2: sections 0-16 (base)
+-- v7: esp visible/hidden color + silent fov fix + long neck gentle lift
+-- PART 1/2: sections 0-14
 
 if getgenv then
     for _, k in ipairs({"_FastReload","_Op1Core","_Op1Silent","_Op1ESP","_Op1Full","_Op1Complete","_Op1FovVisualizer"}) do
@@ -39,9 +39,7 @@ if getgenv then
             if type(p.lnOrig) == "table" then
                 for part, o in pairs(p.lnOrig) do
                     if part and part.Parent then
-                        pcall(function()
-                            part.Size = o.size; part.CFrame = o.cframe; part.Anchored = o.anchored
-                        end)
+                        pcall(function() part.Size = o.size; part.CFrame = o.cframe; part.Anchored = o.anchored end)
                     end
                 end
             end
@@ -142,19 +140,22 @@ local CONFIG = {
     fireMode="off", fireInstant=0.01, fireMult=10,
     spamReload=false, spamReloadMs=100, autoReload=false, autoReloadMs=500,
     espEnabled=true, espMaxDist=500, espHighlight=true, espName=true, espDistance=true, esp3DBox=false,
-    espEnemyColor=Color3.fromRGB(0,255,150), espVisibleColor=Color3.fromRGB(255,60,60),
-    espBoxTransparency=0.4, espTextSize=14, espFillTransparency=0.7, espOutlineTransparency=0.3,
+    espWallCheck=true, espShowHidden=true,
+    espVisibleColor=Color3.fromRGB(255,60,60), espHiddenColor=Color3.fromRGB(0,255,150),
+    espFillTransparency=0.4, espOutlineTransparency=0.1,
+    espHiddenFillTransparency=0.85, espHiddenOutlineTransparency=0.6,
+    espBoxTransparency=0.4, espTextSize=14,
     noClipEnabled=false, noClipMode="collision",
     antiMuzzleSmoke=true, antiGrenadeSmoke=true, antiWorldSmoke=true,
     antiMuzzleFlash=true, antiScreenFlash=true, antiColorFlash=true, antiGrenadeFlash=true, antiWorldFlash=true, muteFlashSound=false,
     lagEnabled=false, lagGlobalShadows=true, lagMeshPerf=true, lagNoCastShadow=true, lagParticleThrottle=true,
     lagParticleRateScale=0.3, lagParticleMaxScale=0.5, lagPostFX=true, lagLightingSimplify=true, lagViewmodelSimplify=true,
     espUpdateHz=30, fullbright=false,
-    aimWallCheck=false, espWallCheck=true,
+    aimWallCheck=false,
     hitsoundEnabled=true, hitsoundId="rbxassetid://131961136", hitsoundVolume=0.6, hitsoundThrottleMs=40,
     weaponMaterialEnabled=false, weaponMaterial=Enum.Material.Neon, weaponColor=Color3.fromRGB(0,255,150),
     fovLockEnabled=true, fovLockValue=120,
-    longNeckEnabled=false, longNeckMode="stretch", longNeckHeight=20,
+    longNeckEnabled=false, longNeckMode="lift", longNeckHeight=8,
 }
 local state = {
     watched=INSTANCE.watched, reloadOrig=setmetatable({},{__mode="k"}), fireOrig=setmetatable({},{__mode="k"}),
@@ -267,20 +268,21 @@ local function worldToScreen(pos) local sp,on= Camera:WorldToViewportPoint(pos);
 local function fovRadius(deg) local vp=Camera.ViewportSize; return math.tan(math.rad(deg)/2)/math.tan(math.rad(Camera.FieldOfView)/2)*(vp.Y/2) end
 local function screenDist(sp) local vp=Camera.ViewportSize; return (sp-Vector2.new(vp.X/2,vp.Y/2)).Magnitude end
 
-local function isVisible(targetPart, extraIgnore)
-    if not targetPart then return false end
+-- raycast: only exclude camera + own char + own items. Everything else is hittable.
+local function isVisible(targetPart)
+    if not targetPart or not targetPart.Parent then return false end
     local origin = Camera.CFrame.Position
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
     local ignore = {Camera}
     if LP.Character then ignore[#ignore+1] = LP.Character end
     local lpItems = LP:FindFirstChild("Items"); if lpItems then ignore[#ignore+1] = lpItems end
-    if extraIgnore then for _, v in ipairs(extraIgnore) do if v then ignore[#ignore+1] = v end end end
     rp.FilterDescendantsInstances = ignore
     local result = Workspace:Raycast(origin, targetPart.Position - origin, rp)
     if not result then return true end
     if result.Instance == targetPart then return true end
-    if result.Instance:IsDescendantOf(targetPart.Parent) or targetPart:IsDescendantOf(result.Instance) then return true end
+    if result.Instance.Parent == targetPart.Parent then return true end
+    if result.Instance:IsDescendantOf(targetPart.Parent) then return true end
     return false
 end
 
@@ -495,7 +497,7 @@ local function startSpam()
 end
 
 -- =========================================================
--- Actor V5
+-- Actor V5 (FOV pixel check fixed)
 -- =========================================================
 local ACTOR_V5 = [==[
 local W = workspace
@@ -573,6 +575,8 @@ UV(original_send, 1, setmetatable({}, {
         return function(o, t, r)
             if W:GetAttribute("_Op1SilentEnabled") == false then return R.validate_position(o, t, r) end
             if not D.traceback():find("send_shoot") then return R.validate_position(o, t, r) end
+            local fovPx = W:GetAttribute("_Op1SilentFov")
+            if type(fovPx) ~= "number" or fovPx < 1 then fovPx = 250 end
             local anchor = getFovAnchor()
             local c, b = nil, math.huge
             local tc = W:GetAttribute("_Op1SilentTeamCheck") ~= false
@@ -582,7 +586,7 @@ UV(original_send, 1, setmetatable({}, {
                     if sp.Z > 0 then
                         local dx, dy = sp.X - anchor.X, sp.Y - anchor.Y
                         local d = math.sqrt(dx*dx + dy*dy)
-                        if d < b then b, c = d, e.part.Position end
+                        if d <= fovPx and d < b then b, c = d, e.part.Position end
                     end
                 end
             end
@@ -622,9 +626,8 @@ local function installActorSilent()
 end
 
 -- =========================================================
--- ESP
+-- ESP (visible / hidden dual color)
 -- =========================================================
-local VM_COLOR = { enemy = Color3.fromRGB(0,255,150) }
 local function isLocalViewmodel(name) return name=="LocalViewmodel" or name:lower():find("local") end
 local function clearVmESPFor(vmModel)
     for _,tbl in ipairs({state.vmHighlights,state.vmBillboards,state.vmBoxes}) do
@@ -635,9 +638,9 @@ local function clearAllVmESP()
     for vm in pairs(state.vmHighlights) do clearVmESPFor(vm) end
     for vm in pairs(state.vmBillboards) do clearVmESPFor(vm) end
     for vm in pairs(state.vmBoxes) do clearVmESPFor(vm) end
-    state.espCount=0
+    state.espCount=0; state.visibleTargets=0
 end
-local function ensureVmHighlight(vmModel, color)
+local function ensureVmHighlight(vmModel, color, fillT, outlineT)
     local hl = state.vmHighlights[vmModel]
     if not hl or not hl.Parent then
         hl = Instance.new("Highlight")
@@ -648,9 +651,9 @@ local function ensureVmHighlight(vmModel, color)
     end
     hl.Adornee = vmModel
     hl.FillColor = color
-    hl.OutlineColor = Color3.new(1, 1, 1)
-    hl.FillTransparency = CONFIG.espFillTransparency
-    hl.OutlineTransparency = CONFIG.espOutlineTransparency
+    hl.OutlineColor = color
+    hl.FillTransparency = fillT
+    hl.OutlineTransparency = outlineT
     hl.Enabled = CONFIG.espEnabled
 end
 local function ensureVmBillboard(vmModel, head, dist, color)
@@ -706,12 +709,35 @@ local function renderViewmodelsESP()
                 local head = vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
                 local visible = true
                 if CONFIG.espWallCheck and head then
-                    visible = isVisible(head, {vm, V})
+                    visible = isVisible(head)
                 end
-                if visible then
-                    visibleCount = visibleCount + 1
-                    local color = CONFIG.espVisibleColor
-                    if CONFIG.espHighlight then ensureVmHighlight(vm, color) end
+                local color, fillT, outlineT, showIt
+                if CONFIG.espWallCheck then
+                    if visible then
+                        visibleCount = visibleCount + 1
+                        color = CONFIG.espVisibleColor
+                        fillT = CONFIG.espFillTransparency
+                        outlineT = CONFIG.espOutlineTransparency
+                        showIt = true
+                    else
+                        if CONFIG.espShowHidden then
+                            color = CONFIG.espHiddenColor
+                            fillT = CONFIG.espHiddenFillTransparency
+                            outlineT = CONFIG.espHiddenOutlineTransparency
+                            showIt = true
+                        else
+                            showIt = false
+                        end
+                    end
+                else
+                    color = CONFIG.espVisibleColor
+                    fillT = CONFIG.espFillTransparency
+                    outlineT = CONFIG.espOutlineTransparency
+                    showIt = true
+                    if visible then visibleCount = visibleCount + 1 end
+                end
+                if showIt then
+                    if CONFIG.espHighlight then ensureVmHighlight(vm, color, fillT, outlineT) end
                     if head and head:IsA("BasePart") then
                         local dist = (head.Position - Camera.CFrame.Position).Magnitude
                         if dist <= CONFIG.espMaxDist then
@@ -905,11 +931,8 @@ end
 bind(RunService.Heartbeat, applyFovLock)
 
 -- =========================================================
--- Long Neck
+-- Long Neck (lift default, gentle height)
 -- =========================================================
-local function lnGetCollision()
-    return findCollisionParts()
-end
 local function lnRestorePart(part)
     local o = INSTANCE.lnOrig[part]
     if not o then return end
@@ -943,10 +966,7 @@ local function lnApplyOne(part)
     if mode == "stretch" then
         local newSize = Vector3.new(baseSize.X, baseSize.Y + h, baseSize.Z)
         local newCF = baseCF * CFrame.new(0, h / 2, 0)
-        pcall(function()
-            part.Size = newSize
-            part.CFrame = newCF
-        end)
+        pcall(function() part.Size = newSize; part.CFrame = newCF end)
     elseif mode == "lift" then
         local newCF = baseCF * CFrame.new(0, h, 0)
         pcall(function() part.CFrame = newCF end)
@@ -956,17 +976,12 @@ local function lnApplyOne(part)
     elseif mode == "squash" then
         local newSize = Vector3.new(baseSize.X, baseSize.Y * 0.4, baseSize.Z)
         local newCF = baseCF * CFrame.new(0, (baseSize.Y - newSize.Y) / 2 + h, 0)
-        pcall(function()
-            part.Size = newSize
-            part.CFrame = newCF
-        end)
+        pcall(function() part.Size = newSize; part.CFrame = newCF end)
     end
 end
 local function lnApplyAll()
     if not CONFIG.longNeckEnabled then return end
-    for _, part in ipairs(lnGetCollision()) do
-        lnApplyOne(part)
-    end
+    for _, part in ipairs(findCollisionParts()) do lnApplyOne(part) end
 end
 local lnConn = nil
 local function lnStartLoop()
@@ -988,7 +1003,7 @@ end)
 -- UI
 -- =========================================================
 local okW, Window = pcall(function()
-    return Library:CreateWindow({ Title="Op1 Complete", Footer="v6 · long neck", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
+    return Library:CreateWindow({ Title="Op1 Complete", Footer="v7 · dual ESP · LN lift", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
 end)
 if not okW or not Window then warn("[Op1C] CreateWindow failed"); return end
 INSTANCE.Window = Window
@@ -1017,7 +1032,7 @@ local function updateLabels()
     if uiRefs.lagParts then uiRefs.lagParts:SetText("Shadows off: "..state.lagParts) end
     if uiRefs.lagParticles then uiRefs.lagParticles:SetText("Particles throttled: "..state.lagParticles) end
     if uiRefs.lagFx then uiRefs.lagFx:SetText("PostFX off: "..state.lagCulled) end
-    if uiRefs.lnParts then uiRefs.lnParts:SetText("LN parts: "..(function() local n=0; for _ in pairs(INSTANCE.lnOrig) do n=n+1 end; return n end)()) end
+    if uiRefs.lnParts then local n=0; for _ in pairs(INSTANCE.lnOrig) do n=n+1 end; uiRefs.lnParts:SetText("LN parts: "..n) end
 end
 
 -- Combat
@@ -1081,18 +1096,24 @@ end})
 ESPSt:AddButton({Text="全 VM ESP 再構築", Func=function() clearAllVmESP(); Library:Notify({Title="ESP", Description="rebuilt", Time=2}) end})
 local ESPMain = Tabs.ESP:AddGroupbox({Side="Right", Name="Main", IconName="eye"})
 ESPMain:AddToggle("EspEnabled",{Text="Viewmodel ESP 有効", Default=CONFIG.espEnabled, Callback=function(v) CONFIG.espEnabled=v; if not v then clearAllVmESP() end end})
-ESPMain:AddToggle("EspWallCheck",{Text="射線が通る時だけ赤発光", Default=CONFIG.espWallCheck, Callback=function(v) CONFIG.espWallCheck=v end})
+ESPMain:AddToggle("EspWallCheck",{Text="射線で色分け（可視=赤 / 不可視=緑）", Default=CONFIG.espWallCheck, Callback=function(v) CONFIG.espWallCheck=v end})
+ESPMain:AddToggle("EspShowHidden",{Text="不可視も表示", Default=CONFIG.espShowHidden, Callback=function(v) CONFIG.espShowHidden=v end})
 ESPMain:AddSlider("EspMaxDist",{Text="最大距離", Default=500, Min=50, Max=3000, Rounding=0, Suffix=" studs", Callback=function(v) CONFIG.espMaxDist=v end})
 local ESPElem = Tabs.ESP:AddGroupbox({Side="Left", Name="Elements", IconName="layers"})
 ESPElem:AddToggle("EspHighlight",{Text="Highlight", Default=CONFIG.espHighlight, Callback=function(v) CONFIG.espHighlight=v; if not v then for vm,h in pairs(state.vmHighlights) do pcall(function() h:Destroy() end); state.vmHighlights[vm]=nil end end end})
 ESPElem:AddToggle("Esp3DBox",{Text="3D Box", Default=CONFIG.esp3DBox, Callback=function(v) CONFIG.esp3DBox=v end})
 ESPElem:AddToggle("EspName",{Text="名前", Default=CONFIG.espName, Callback=function(v) CONFIG.espName=v end})
 ESPElem:AddToggle("EspDist",{Text="距離", Default=CONFIG.espDistance, Callback=function(v) CONFIG.espDistance=v end})
-local ESPStyle = Tabs.ESP:AddGroupbox({Side="Right", Name="Style", IconName="palette"})
-ESPStyle:AddLabel("可視時の色"):AddColorPicker("EspVisibleColor",{Default=CONFIG.espVisibleColor, Title="可視時の色", Callback=function(c) CONFIG.espVisibleColor=c end})
-ESPStyle:AddLabel("敵の色"):AddColorPicker("EspEnemyColor",{Default=CONFIG.espEnemyColor, Title="敵の色", Callback=function(c) CONFIG.espEnemyColor=c end})
-ESPStyle:AddSlider("EspFillTrans",{Text="Fill 透明度", Default=70, Min=0, Max=100, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espFillTransparency=v/100 end})
-ESPStyle:AddSlider("EspOutlineTrans",{Text="Outline 透明度", Default=30, Min=0, Max=100, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espOutlineTransparency=v/100 end})
+local ESPStyle = Tabs.ESP:AddGroupbox({Side="Right", Name="Colors", IconName="palette"})
+ESPStyle:AddLabel("可視の色（射線あり）"):AddColorPicker("EspVisibleColor",{Default=CONFIG.espVisibleColor, Title="可視の色", Callback=function(c) CONFIG.espVisibleColor=c end})
+ESPStyle:AddLabel("不可視の色（射線なし）"):AddColorPicker("EspHiddenColor",{Default=CONFIG.espHiddenColor, Title="不可視の色", Callback=function(c) CONFIG.espHiddenColor=c end})
+ESPStyle:AddDivider()
+ESPStyle:AddSlider("EspFillTrans",{Text="可視 Fill 透明度", Default=40, Min=0, Max=100, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espFillTransparency=v/100 end})
+ESPStyle:AddSlider("EspOutlineTrans",{Text="可視 Outline 透明度", Default=10, Min=0, Max=100, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espOutlineTransparency=v/100 end})
+ESPStyle:AddDivider()
+ESPStyle:AddSlider("EspHiddenFillTrans",{Text="不可視 Fill 透明度", Default=85, Min=0, Max=100, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espHiddenFillTransparency=v/100 end})
+ESPStyle:AddSlider("EspHiddenOutlineTrans",{Text="不可視 Outline 透明度", Default=60, Min=0, Max=100, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espHiddenOutlineTransparency=v/100 end})
+ESPStyle:AddDivider()
 ESPStyle:AddSlider("EspBoxTrans",{Text="Box 透明度", Default=40, Min=0, Max=90, Rounding=0, Suffix="%", Callback=function(v) CONFIG.espBoxTransparency=v/100 end})
 ESPStyle:AddSlider("EspTextSize",{Text="テキストサイズ", Default=14, Min=8, Max=24, Rounding=0, Callback=function(v) CONFIG.espTextSize=v end})
 
@@ -1154,7 +1175,7 @@ MovSpeed:AddButton({Text="即適用", Func=function() applyMovementValues(); Lib
 local LNSt = Tabs.LongNeck:AddGroupbox({Side="Left", Name="Status", IconName="activity"})
 uiRefs.lnParts=LNSt:AddLabel("LN parts: 0", false)
 LNSt:AddButton({Text="collision 列挙", Func=function()
-    local p = lnGetCollision()
+    local p = findCollisionParts()
     print(("[Op1C/LN] %d collision parts"):format(#p))
     for i,x in ipairs(p) do print(("  %d) %s size=%s"):format(i, x:GetFullName(), tostring(x.Size))) end
 end})
@@ -1166,14 +1187,15 @@ LNMain:AddToggle("LNEnabled",{Text="Long Neck 有効", Default=CONFIG.longNeckEn
     CONFIG.longNeckEnabled=v
     if v then lnStartLoop(); lnApplyAll() else lnRestoreAll(); if lnConn then pcall(function() lnConn:Disconnect() end); lnConn=nil end end
 end})
-LNMain:AddDropdown("LNMode",{Values={"stretch","lift","lower","squash"}, Default="stretch", Text="モード",
+LNMain:AddDropdown("LNMode",{Values={"lift","stretch","lower","squash"}, Default="lift", Text="モード",
     Callback=function(v) CONFIG.longNeckMode=v; if CONFIG.longNeckEnabled then lnRestoreAll(); lnApplyAll() end end})
-LNMain:AddSlider("LNHeight",{Text="高さ", Default=20, Min=1, Max=200, Rounding=0, Callback=function(v)
+LNMain:AddSlider("LNHeight",{Text="高さ", Default=8, Min=1, Max=100, Rounding=1, Callback=function(v)
     CONFIG.longNeckHeight=v
     if CONFIG.longNeckEnabled then lnRestoreAll(); lnApplyAll() end
 end})
 LNMain:AddDivider()
-LNMain:AddLabel("stretch = Size.Y+高さ / lift = 上へ移動 / lower = 下へ移動 / squash = 潰して上へ")
+LNMain:AddLabel("lift = 浮かせる / stretch = サイズ伸ばす / lower = 下げる / squash = 潰す")
+LNMain:AddLabel("lift はデフォ 8 で軽く浮く。stretch は Size.Y がサーバーで戻る場合あり")
 
 -- NoClip
 local NcG = Tabs.NoClip:AddGroupbox({Side="Left", Name="NoClip", IconName="ghost"})
@@ -1253,6 +1275,17 @@ Dbg:AddButton({Text="Silent 状態ダンプ", Func=function()
 end})
 Dbg:AddButton({Text="Actor V5 再インストール", Func=function() local ok,msg=installActorSilent(); Library:Notify({Title="Actor V5", Description=tostring(msg), Time=3}) end})
 Dbg:AddButton({Text="Long Neck リストア", Func=function() lnRestoreAll(); Library:Notify({Title="LongNeck", Description="cleared", Time=2}) end})
+Dbg:AddButton({Text="isVisible テスト（最寄り敵 head）", Func=function()
+    local best, bd = nil, math.huge
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LP and isAlive(plr) then
+            local h = getHead(plr)
+            if h then local d = (h.Position - Camera.CFrame.Position).Magnitude; if d<bd then best=h; bd=d end end
+        end
+    end
+    if not best then print("[Op1C/Vis] no target"); return end
+    print(("[Op1C/Vis] %s dist=%.1f visible=%s"):format(best:GetFullName(), bd, tostring(isVisible(best))))
+end})
 
 -- UI Settings
 local MenuG = Tabs["UI Settings"]:AddGroupbox({Side="Left", Name="Menu", IconName="wrench"})
@@ -1326,5 +1359,5 @@ Library:OnUnload(function()
     warn("[Op1C] unloaded")
 end)
 
-log("Ready", ("Op1 Complete v6 · zero=%d gun=%d actor=%s fov=%d LN=%s")
-    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, tostring(CONFIG.longNeckEnabled)))
+log("Ready", ("Op1 Complete v7 · zero=%d gun=%d actor=%s fov=%d LN=%s/%s")
+    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, CONFIG.longNeckMode, tostring(CONFIG.longNeckHeight)))
