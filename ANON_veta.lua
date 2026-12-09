@@ -1,5 +1,5 @@
 -- language: luau / file: Op1Complete.luau / target: Operation One
--- v13: grapple fly + rappel speed multiplier (class override)
+-- v14: grapple removed · beam-based bullet trail (no culling, no throttle)
 
 --[[
    _    _    _    ___   _    _
@@ -9,7 +9,7 @@
 
          < A N O N >
             🦈
-     v13 · crafted for dj
+     v14 · crafted for dj
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -24,7 +24,7 @@ do
     local bg = Instance.new("Frame"); bg.Size = UDim2.fromScale(1,1); bg.BackgroundColor3 = Color3.fromRGB(8,8,12); bg.BorderSizePixel = 0; bg.Parent = LoadGui
     local title = Instance.new("TextLabel"); title.Size = UDim2.new(0,560,0,120); title.Position = UDim2.new(0.5,-280,0.5,-150); title.BackgroundTransparency = 1; title.Font = Enum.Font.Code; title.TextSize = 18; title.TextColor3 = Color3.fromRGB(0,255,140); title.TextXAlignment = Enum.TextXAlignment.Left; title.Text = "   _    _    _    ___   _    _\n  /_\\  | \\  | |  / _ \\ | \\  | |\n / _ \\ |  \\ | | | | | | |  \\ | |\n/_/ \\_\\|_|\\__|_|  |_|  |_|\\__|"; title.Parent = LoadGui
     local emoji = Instance.new("TextLabel"); emoji.Size = UDim2.new(0,560,0,40); emoji.Position = UDim2.new(0.5,-280,0.5,-15); emoji.BackgroundTransparency = 1; emoji.Font = Enum.Font.GothamBold; emoji.TextSize = 32; emoji.TextColor3 = Color3.fromRGB(0,255,140); emoji.Text = "🦈"; emoji.Parent = LoadGui
-    local sub = Instance.new("TextLabel"); sub.Size = UDim2.new(0,560,0,18); sub.Position = UDim2.new(0.5,-280,0.5,35); sub.BackgroundTransparency = 1; sub.Font = Enum.Font.Gotham; sub.TextSize = 13; sub.TextColor3 = Color3.fromRGB(120,130,150); sub.Text = "operation one · v13"; sub.Parent = LoadGui
+    local sub = Instance.new("TextLabel"); sub.Size = UDim2.new(0,560,0,18); sub.Position = UDim2.new(0.5,-280,0.5,35); sub.BackgroundTransparency = 1; sub.Font = Enum.Font.Gotham; sub.TextSize = 13; sub.TextColor3 = Color3.fromRGB(120,130,150); sub.Text = "operation one · v14"; sub.Parent = LoadGui
     local barBg = Instance.new("Frame"); barBg.Size = UDim2.new(0,500,0,6); barBg.Position = UDim2.new(0.5,-250,0.5,65); barBg.BackgroundColor3 = Color3.fromRGB(25,25,32); barBg.BorderSizePixel = 0; barBg.Parent = LoadGui
     Instance.new("UICorner", barBg).CornerRadius = UDim.new(0,3)
     LoadFill = Instance.new("Frame"); LoadFill.Size = UDim2.fromScale(0,1); LoadFill.BackgroundColor3 = Color3.fromRGB(0,255,140); LoadFill.BorderSizePixel = 0; LoadFill.Parent = barBg
@@ -101,10 +101,9 @@ local INSTANCE = {
     Library = nil, actorHook = false, hlContainer = nil,
     vmHighlights = {}, vmBillboards = {}, vmBoxes = {},
     lnOrig = {}, wmOrig = {}, _lastHitSound = 0, hitsoundBound = {},
-    ghHook = false, ghClass = nil, ghOrigStep = nil, ghOrigInput = nil,
+    trailCount = 0,
 }
 if getgenv then getgenv()._Op1Complete = INSTANCE end
-if getgenv then getgenv()._Op1GrappleHook = INSTANCE end
 
 setProgress(15, "loading library")
 local function tryHttpGet(url)
@@ -164,6 +163,12 @@ local function ensureHLContainer()
     local sg = Instance.new("ScreenGui"); sg.Name = "_Op1HL"; sg.ResetOnSpawn = false; sg.DisplayOrder = 90; sg.Parent = parent
     INSTANCE.hlContainer = sg; return sg
 end
+local function ensureTrailFolder()
+    local old = Workspace:FindFirstChild("_Op1Trail")
+    if old then return old end
+    local f = Instance.new("Folder"); f.Name = "_Op1Trail"; f.Parent = Workspace
+    return f
+end
 
 local CONFIG = {
     aimEnabled=false, aimPart="collision", aimFov=100, aimSmooth=0.35, aimMaxDist=500, aimTeamCheck=true,
@@ -189,12 +194,11 @@ local CONFIG = {
     espUpdateHz=30, fullbright=false,
     aimWallCheck=false,
     hitsoundEnabled=true, hitsoundId="rbxassetid://5952120301", hitsoundVolume=0.6, hitsoundThrottleMs=40,
-    trailEnabled=true, trailColor=Color3.fromRGB(255, 230, 120), trailThickness=0.12, trailFadeTime=0.15, trailMaxDist=500,
+    trailEnabled=true, trailColor=Color3.fromRGB(255, 230, 120),
+    trailWidth=0.18, trailWidthEnd=0.06, trailFadeTime=0.32, trailMaxDist=800, trailBrightness=2,
     weaponMaterialEnabled=false, weaponMaterial=Enum.Material.Neon, weaponColor=Color3.fromRGB(0,255,150),
     fovLockEnabled=true, fovLockValue=120,
     longNeckEnabled=false, longNeckMode="lift", longNeckHeight=8,
-    ghFlyEnabled=false, ghFlySpeed=60, ghFlyUseCamera=true, ghFlyVerticalBoost=0,
-    ghSpeedMult=1,
 }
 local state = {
     watched=INSTANCE.watched, reloadOrig=setmetatable({},{__mode="k"}), fireOrig=setmetatable({},{__mode="k"}),
@@ -204,7 +208,7 @@ local state = {
     lagCulled=0, lagMesh=0, lagParts=0, lagParticles=0,
     currentTarget=nil, aimActive=false, visibleTargets=0,
     lastReload=0, lastTrigger=0, lastEsp=0, lastTick=0,
-    actorVersion=0, ghFires=0,
+    actorVersion=0, trailFires=0,
 }
 setProgress(45, "config")
 
@@ -606,7 +610,7 @@ local function startSpam()
 end
 setProgress(55, "helpers ready")
 
--- Actor V5
+-- Actor V5 (fallbackTrail から throttle 撤去、全射撃で必ず記録)
 setProgress(60, "installing actor")
 local ACTOR_V5 = [==[
 local W = workspace
@@ -699,7 +703,12 @@ end
 local function recordShot(toPos)
     if not toPos then return end
     local from = C.CFrame.Position + C.CFrame.LookVector * 3
-    W:SetAttribute("_Op1ShotFrom", from); W:SetAttribute("_Op1ShotTo", toPos); W:SetAttribute("_Op1ShotTime", os.clock())
+    W:SetAttribute("_Op1ShotFrom", from)
+    W:SetAttribute("_Op1ShotTo", toPos)
+    -- os.clock だと同一フレーム内で同値になり trail が重複するのでシーケンス番号併用
+    local seq = (W:GetAttribute("_Op1ShotSeq") or 0) + 1
+    W:SetAttribute("_Op1ShotSeq", seq)
+    W:SetAttribute("_Op1ShotTime", os.clock())
 end
 UV(original_send, 1, setmetatable({}, {
     __index = function(_, k)
@@ -729,23 +738,32 @@ local function fireMult()
     local n = W:GetAttribute("_Op1FireRateMult"); if type(n) ~= "number" or n < 1 then n = 1 end; if n > 20 then n = 20 end
     return math.floor(n)
 end
+-- fallbackTrail: 常に記録。silent が後で上書きすればそちらが勝つ、しなければこれが使われる。
 local function fallbackTrail()
-    local lastT = W:GetAttribute("_Op1ShotTime") or 0; if os.clock() - lastT < 0.05 then return end
     local origin = C.CFrame.Position + C.CFrame.LookVector * 3
-    local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude
-    local ign = {C}; if LP.Character then ign[#ign+1] = LP.Character end
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Exclude
+    local ign = {C}
+    if LP.Character then ign[#ign+1] = LP.Character end
     local V = W:FindFirstChild("Viewmodels")
-    if V then for _, ch in ipairs(V:GetChildren()) do local cnm = ch.Name:lower(); if cnm:find("local") or ch.Name == LP.Name then ign[#ign+1] = ch end end end
+    if V then for _, ch in ipairs(V:GetChildren()) do
+        local cnm = ch.Name:lower()
+        if cnm:find("local") or ch.Name == LP.Name then ign[#ign+1] = ch end
+    end end
     rp.FilterDescendantsInstances = ign
-    local res = W:Raycast(origin, C.CFrame.LookVector * 500, rp)
-    local hit = res and res.Position or (origin + C.CFrame.LookVector * 500)
+    local res = W:Raycast(origin, C.CFrame.LookVector * 800, rp)
+    local hit = res and res.Position or (origin + C.CFrame.LookVector * 800)
     recordShot(hit)
 end
 G.send_shoot = function(...)
-    local n = fireMult(); local args = table.pack(...)
+    local n = fireMult()
+    local args = table.pack(...)
     pcall(fallbackTrail)
     local first = table.pack(original_send(table.unpack(args, 1, args.n)))
-    for i = 2, n do pcall(original_send, table.unpack(args, 1, args.n)) end
+    for i = 2, n do
+        pcall(fallbackTrail)
+        pcall(original_send, table.unpack(args, 1, args.n))
+    end
     return table.unpack(first, 1, first.n)
 end
 W:SetAttribute("_Op1ActorV5Status", "ok")
@@ -767,105 +785,98 @@ local function installActorSilent()
     local status = workspace:GetAttribute("_Op1ActorV5Status")
     return true, "actor v5 installed (status="..tostring(status)..")"
 end
-
 -- =========================================================
--- GrapplingHook override (step_render = fly / input_render = speed)
+-- Bullet Trail (Beam + rod, seq-based trigger, no throttle)
 -- =========================================================
-setProgress(62, "grapple setup")
-local function installGrappleHook()
-    local ok, mod = pcall(require, ReplicatedStorage.Modules.Items.Item.Utility.GrapplingHook)
-    if not ok or type(mod) ~= "table" then return false, "require failed: " .. tostring(mod) end
-    if not INSTANCE.ghOrigStep then INSTANCE.ghOrigStep = mod.step_render end
-    if not INSTANCE.ghOrigInput then INSTANCE.ghOrigInput = mod.input_render end
-    INSTANCE.ghClass = mod
-    local origStep = INSTANCE.ghOrigStep
-    local origInput = INSTANCE.ghOrigInput
-
-    mod.step_render = function(self, dt)
-        if not CONFIG.ghFlyEnabled then
-            if origStep then return origStep(self, dt) end
-            return
-        end
-        if not self or not self.states or not self.states.rappeling or not self.states.rappeling:get() then
-            if origStep then return origStep(self, dt) end
-            return
-        end
-        local owner = self.owner
-        if not owner then return end
-        local char = owner.instance
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not root then return end
-        if not self.move_position or not self.move_position.Parent then return end
-        local cam = Workspace.CurrentCamera
-        local dir
-        if CONFIG.ghFlyUseCamera and cam then dir = cam.CFrame.LookVector
-        else dir = root.CFrame.LookVector end
-        dir = Vector3.new(dir.X, dir.Y + (CONFIG.ghFlyVerticalBoost or 0), dir.Z)
-        if dir.Magnitude < 0.01 then return end
-        dir = dir.Unit
-        local step = CONFIG.ghFlySpeed * dt
-        local newPos = self.move_position.Position + dir * step
-        pcall(function() self.move_position.Position = newPos end)
-        pcall(function() self.states.hook:set(CFrame.new(newPos)) end)
-        state.ghFires = state.ghFires + 1
-    end
-
-    mod.input_render = function(self, owner, dt, up, right)
-        if not origInput then return end
-        if not CONFIG.ghSpeedMult or CONFIG.ghSpeedMult <= 1 then
-            return origInput(self, owner, dt, up, right)
-        end
-        return origInput(self, owner, dt, up * CONFIG.ghSpeedMult, right * CONFIG.ghSpeedMult)
-    end
-
-    INSTANCE.ghHook = true
-    return true, "gh installed"
+local lastShotSeq = 0
+local function ensureTrailFolder()
+    local old = Workspace:FindFirstChild("_Op1Trail")
+    if old then return old end
+    local f = Instance.new("Folder"); f.Name = "_Op1Trail"; f.Parent = Workspace
+    return f
 end
-
-local function restoreGrappleHook()
-    if INSTANCE.ghClass then
-        if INSTANCE.ghOrigStep then pcall(function() INSTANCE.ghClass.step_render = INSTANCE.ghOrigStep end) end
-        if INSTANCE.ghOrigInput then pcall(function() INSTANCE.ghClass.input_render = INSTANCE.ghOrigInput end) end
-    end
-    INSTANCE.ghHook = false
-end
-INSTANCE.ghRestore = restoreGrappleHook
-
-local ghOk, ghMsg = installGrappleHook()
-log("GH", tostring(ghMsg))
--- =========================================================
--- Bullet Trail
--- =========================================================
-local lastTrailTime = 0
-local function spawnBulletTrail(from, to)
+local function spawnBeamTrail(from, to)
     if not CONFIG.trailEnabled then return end
-    local delta = to - from; local dist = delta.Magnitude
-    if dist < 2 then return end
-    if dist > CONFIG.trailMaxDist then to = from + delta.Unit * CONFIG.trailMaxDist; dist = CONFIG.trailMaxDist end
-    local mid = from + (to - from) * 0.5
-    local part = Instance.new("Part")
-    part.Name = "_Op1Trail"; part.Anchored = true; part.CanCollide = false; part.CanQuery = false; part.CanTouch = false; part.Massless = true
-    part.Material = Enum.Material.Neon; part.Color = CONFIG.trailColor
-    part.Size = Vector3.new(CONFIG.trailThickness, CONFIG.trailThickness, dist)
-    part.CFrame = CFrame.lookAt(mid, to); part.Transparency = 0.1; part.Parent = Workspace.CurrentCamera
-    local steps = 8
+    local delta = to - from
+    local dist = delta.Magnitude
+    if dist < 1 then return end
+    if dist > CONFIG.trailMaxDist then
+        to = from + delta.Unit * CONFIG.trailMaxDist
+    end
+    local folder = ensureTrailFolder()
+
+    local a0 = Instance.new("Attachment")
+    a0.Name = "_op1TrailA0"
+    a0.WorldPosition = from
+    a0.Parent = Workspace.Terrain
+
+    local a1 = Instance.new("Attachment")
+    a1.Name = "_op1TrailA1"
+    a1.WorldPosition = to
+    a1.Parent = Workspace.Terrain
+
+    local beam = Instance.new("Beam")
+    beam.Name = "_op1Beam"
+    beam.Attachment0 = a0
+    beam.Attachment1 = a1
+    beam.Color = ColorSequence.new(CONFIG.trailColor, CONFIG.trailColor:Lerp(Color3.new(1,1,1), 0.4))
+    beam.LightEmission = CONFIG.trailBrightness or 2
+    beam.LightInfluence = 0
+    beam.FaceCamera = true
+    beam.Width0 = CONFIG.trailWidth
+    beam.Width1 = CONFIG.trailWidthEnd
+    beam.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.05),
+        NumberSequenceKeypoint.new(0.5, 0.15),
+        NumberSequenceKeypoint.new(1, 0.05),
+    })
+    beam.Segments = 2
+    beam.Parent = folder
+
+    local rod = Instance.new("Part")
+    rod.Name = "_op1Rod"
+    rod.Anchored = true
+    rod.CanCollide = false
+    rod.CanQuery = false
+    rod.CanTouch = false
+    rod.Massless = true
+    rod.Material = Enum.Material.Neon
+    rod.Color = CONFIG.trailColor
+    rod.Size = Vector3.new(CONFIG.trailWidth * 0.6, CONFIG.trailWidth * 0.6, dist)
+    rod.CFrame = CFrame.lookAt(from + (to - from) * 0.5, to)
+    rod.Transparency = 0.1
+    rod.Parent = folder
+
+    state.trailFires = state.trailFires + 1
+    INSTANCE.trailCount = (INSTANCE.trailCount or 0) + 1
+
     task.spawn(function()
-        for i = 1, steps do
-            if not part.Parent then return end
-            part.Transparency = 0.1 + (i / steps) * 0.9
-            task.wait(CONFIG.trailFadeTime / steps)
-        end
-        pcall(function() part:Destroy() end)
+        local fade = CONFIG.trailFadeTime
+        if fade <= 0 then fade = 0.15 end
+        local t0 = TweenService:Create(beam, TweenInfo.new(fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Transparency = NumberSequence.new(1),
+        })
+        local t1 = TweenService:Create(rod, TweenInfo.new(fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Transparency = 1,
+        })
+        t0:Play(); t1:Play()
+        task.wait(fade + 0.05)
+        pcall(function() beam:Destroy() end)
+        pcall(function() rod:Destroy() end)
+        pcall(function() a0:Destroy() end)
+        pcall(function() a1:Destroy() end)
     end)
 end
 bind(RunService.Heartbeat, function()
     if not CONFIG.trailEnabled then return end
-    local t = Workspace:GetAttribute("_Op1ShotTime")
-    if type(t) ~= "number" or t == lastTrailTime then return end
-    lastTrailTime = t
-    local from = Workspace:GetAttribute("_Op1ShotFrom"); local to = Workspace:GetAttribute("_Op1ShotTo")
-    if typeof(from) == "Vector3" and typeof(to) == "Vector3" then spawnBulletTrail(from, to) end
+    local seq = Workspace:GetAttribute("_Op1ShotSeq")
+    if type(seq) ~= "number" or seq == lastShotSeq then return end
+    lastShotSeq = seq
+    local from = Workspace:GetAttribute("_Op1ShotFrom")
+    local to = Workspace:GetAttribute("_Op1ShotTo")
+    if typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+        spawnBeamTrail(from, to)
+    end
 end)
 setProgress(65, "trail ready")
 
@@ -1226,7 +1237,7 @@ bind(LP.CharacterAdded, function() task.wait(0.8); if CONFIG.longNeckEnabled the
 -- =========================================================
 setProgress(85, "building ui")
 local okW, Window = pcall(function()
-    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v13 · grapple fly", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
+    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v14 · beam trail", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
 end)
 if not okW or not Window then
     if LoadStatus then LoadStatus.Text = "UI build FAILED"; LoadStatus.TextColor3 = Color3.fromRGB(255,80,80) end
@@ -1236,7 +1247,6 @@ INSTANCE.Window = Window
 local Tabs = {
     Combat=Window:AddTab("Combat","crosshair"), ESP=Window:AddTab("ESP (Viewmodel)","eye"), Weapon=Window:AddTab("Weapon","target"),
     Movement=Window:AddTab("Movement","move"), LongNeck=Window:AddTab("Long Neck","arrow-up"),
-    Grapple=Window:AddTab("Grapple","anchor"),
     NoClip=Window:AddTab("NoClip","ghost"),
     AntiFX=Window:AddTab("Anti-FX","sun"), AntiLag=Window:AddTab("Anti-Lag","zap-off"),
     Debug=Window:AddTab("Debug","terminal"), ["UI Settings"]=Window:AddTab("UI Settings","settings"),
@@ -1265,9 +1275,7 @@ local function updateLabels()
     if uiRefs.lnParts then local n=0; for _ in pairs(INSTANCE.lnOrig) do n=n+1 end; uiRefs.lnParts:SetText("LN parts: "..n) end
     if uiRefs.hsBound then local n=0; for _ in pairs(hitsoundBound) do n=n+1 end; uiRefs.hsBound:SetText("Hit remotes: "..n) end
     if uiRefs.myTeam then uiRefs.myTeam:SetText("My team: "..tostring(workspace:GetAttribute("_Op1MyTeam") or "?")) end
-    if uiRefs.ghStatus then uiRefs.ghStatus:SetText("GH hook: "..tostring(INSTANCE.ghHook).." | fires: "..state.ghFires) end
-    if uiRefs.ghSpeed then uiRefs.ghSpeed:SetText("GH speed: "..tostring(CONFIG.ghSpeedMult).."x") end
-    if uiRefs.ghFly then uiRefs.ghFly:SetText("GH fly: "..tostring(CONFIG.ghFlyEnabled)) end
+    if uiRefs.trailCount then uiRefs.trailCount:SetText("Trail fires: "..(INSTANCE.trailCount or 0)) end
 end
 
 -- Combat
@@ -1394,11 +1402,25 @@ HS:AddButton({Text="ヒットリモート一覧をログ", Func=function()
 end})
 
 local TR = Tabs.Weapon:AddGroupbox({Side="Left", Name="Bullet Trail", IconName="zap"})
+uiRefs.trailCount=TR:AddLabel("Trail fires: 0", false)
 TR:AddToggle("TrailEnabled",{Text="弾道エフェクト", Default=CONFIG.trailEnabled, Callback=function(v) CONFIG.trailEnabled=v end})
 TR:AddLabel("色"):AddColorPicker("TrailColor",{Default=CONFIG.trailColor, Title="弾道の色", Callback=function(c) CONFIG.trailColor=c end})
-TR:AddSlider("TrailThick",{Text="太さ", Default=12, Min=1, Max=50, Rounding=0, Suffix=" x0.01", Callback=function(v) CONFIG.trailThickness=v/100 end})
-TR:AddSlider("TrailFade",{Text="消えるまで", Default=15, Min=3, Max=100, Rounding=0, Suffix=" x0.01s", Callback=function(v) CONFIG.trailFadeTime=v/100 end})
-TR:AddSlider("TrailMaxDist",{Text="最大距離", Default=500, Min=50, Max=2000, Rounding=0, Suffix=" studs", Callback=function(v) CONFIG.trailMaxDist=v end})
+TR:AddSlider("TrailWidth",{Text="太さ（始点）", Default=18, Min=2, Max=100, Rounding=0, Suffix=" x0.01", Callback=function(v) CONFIG.trailWidth=v/100 end})
+TR:AddSlider("TrailWidthEnd",{Text="太さ（終点）", Default=6, Min=1, Max=100, Rounding=0, Suffix=" x0.01", Callback=function(v) CONFIG.trailWidthEnd=v/100 end})
+TR:AddSlider("TrailFade",{Text="消えるまで", Default=32, Min=5, Max=200, Rounding=0, Suffix=" x0.01s", Callback=function(v) CONFIG.trailFadeTime=v/100 end})
+TR:AddSlider("TrailMaxDist",{Text="最大距離", Default=800, Min=50, Max=3000, Rounding=0, Suffix=" studs", Callback=function(v) CONFIG.trailMaxDist=v end})
+TR:AddSlider("TrailBrightness",{Text="発光強度", Default=2, Min=0, Max=10, Rounding=0, Callback=function(v) CONFIG.trailBrightness=v end})
+TR:AddButton({Text="弾道テスト（正面 500stud）", Func=function()
+    local from = Camera.CFrame.Position + Camera.CFrame.LookVector * 3
+    local to = from + Camera.CFrame.LookVector * 500
+    spawnBeamTrail(from, to)
+    Library:Notify({Title="Trail", Description="spawned", Time=2})
+end})
+TR:AddButton({Text="_Op1Trail 全削除", Func=function()
+    local f = Workspace:FindFirstChild("_Op1Trail")
+    if f then f:Destroy() end
+    Library:Notify({Title="Trail", Description="cleared", Time=2})
+end})
 
 local WM = Tabs.Weapon:AddGroupbox({Side="Right", Name="Weapon Skin", IconName="palette"})
 WM:AddToggle("WeaponMatEnabled",{Text="自武器の素材変更", Default=CONFIG.weaponMaterialEnabled, Callback=function(v) CONFIG.weaponMaterialEnabled=v; if v then applyWeaponMaterial() else restoreWeaponMaterial() end end})
@@ -1434,35 +1456,6 @@ LNMain:AddDropdown("LNMode",{Values={"lift","stretch","lower","squash"}, Default
 LNMain:AddSlider("LNHeight",{Text="高さ", Default=8, Min=1, Max=100, Rounding=1, Callback=function(v) CONFIG.longNeckHeight=v; if CONFIG.longNeckEnabled then lnRestoreAll(); lnApplyAll() end end})
 LNMain:AddDivider()
 LNMain:AddLabel("lift = 浮かせる / stretch = サイズ伸ばす / lower = 下げる / squash = 潰す")
-
--- Grapple
-local GHSt = Tabs.Grapple:AddGroupbox({Side="Left", Name="Status", IconName="activity"})
-uiRefs.ghStatus=GHSt:AddLabel("GH hook: false | fires: 0", false)
-uiRefs.ghSpeed=GHSt:AddLabel("GH speed: 1x", false)
-uiRefs.ghFly=GHSt:AddLabel("GH fly: false", false)
-GHSt:AddButton({Text="GrappleHook hook 再インストール", Func=function()
-    local ok,msg = installGrappleHook()
-    Library:Notify({Title="GH", Description=tostring(msg), Time=4})
-end})
-GHSt:AddButton({Text="GrappleHook 状態ダンプ", Func=function()
-    print(("[Op1C/GH] hook=%s fires=%d speed=%.2f fly=%s"):format(
-        tostring(INSTANCE.ghHook), state.ghFires, CONFIG.ghSpeedMult, tostring(CONFIG.ghFlyEnabled)))
-    local ok, mod = pcall(require, ReplicatedStorage.Modules.Items.Item.Utility.GrapplingHook)
-    if ok and type(mod) == "table" then
-        print(("[Op1C/GH] step_render overridden=%s"):format(tostring(mod.step_render ~= INSTANCE.ghOrigStep)))
-        print(("[Op1C/GH] input_render overridden=%s"):format(tostring(mod.input_render ~= INSTANCE.ghOrigInput)))
-    end
-end})
-
-local GHFly = Tabs.Grapple:AddGroupbox({Side="Right", Name="Fly", IconName="anchor"})
-GHFly:AddToggle("GHFlyEnabled",{Text="Grapple Fly（rappeling 中にカメラ方向へ飛ぶ）", Default=CONFIG.ghFlyEnabled, Callback=function(v) CONFIG.ghFlyEnabled=v end})
-GHFly:AddSlider("GHFlySpeed",{Text="Fly 速度 (studs/s)", Default=60, Min=10, Max=300, Rounding=0, Callback=function(v) CONFIG.ghFlySpeed=v end})
-GHFly:AddSlider("GHFlyVertBoost",{Text="垂直ブースト (-1 〜 1)", Default=0, Min=-100, Max=100, Rounding=0, Suffix=" x0.01", Callback=function(v) CONFIG.ghFlyVerticalBoost=v/100 end})
-GHFly:AddToggle("GHFlyUseCamera",{Text="カメラ方向に飛ぶ（OFF でキャラ前方）", Default=CONFIG.ghFlyUseCamera, Callback=function(v) CONFIG.ghFlyUseCamera=v end})
-GHFly:AddDivider()
-GHFly:AddSlider("GHSpeedMult",{Text="Rappel 速度倍率 (1x = 通常)", Default=1, Min=1, Max=10, Rounding=1, Suffix="x", Callback=function(v) CONFIG.ghSpeedMult=v end})
-GHFly:AddDivider()
-GHFly:AddLabel("使い方: GrapplingHook を装備 → Rappel で壁に張り付く → Fly 有効なら Space/WASD でカメラ方向へ移動。速度倍率は通常移動の倍率。")
 
 -- NoClip
 local NcG = Tabs.NoClip:AddGroupbox({Side="Left", Name="NoClip", IconName="ghost"})
@@ -1550,18 +1543,12 @@ Dbg:AddButton({Text="Silent 状態ダンプ", Func=function()
         tostring(workspace:GetAttribute("_Op1SilentTeamCheck")),
         tostring(workspace:GetAttribute("_Op1ActorV5Status")),
         tostring(workspace:GetAttribute("_Op1MyTeam"))))
-end})
-Dbg:AddButton({Text="GrappleHook ダンプ", Func=function()
-    print(("[Op1C/GH] hook=%s fires=%d speed=%.2f fly=%s flySpeed=%d"):format(
-        tostring(INSTANCE.ghHook), state.ghFires, CONFIG.ghSpeedMult, tostring(CONFIG.ghFlyEnabled), CONFIG.ghFlySpeed))
-    local ok, mod = pcall(require, ReplicatedStorage.Modules.Items.Item.Utility.GrapplingHook)
-    if ok and type(mod) == "table" then
-        print(("[Op1C/GH] step_render overridden=%s"):format(tostring(mod.step_render ~= INSTANCE.ghOrigStep)))
-        print(("[Op1C/GH] input_render overridden=%s"):format(tostring(mod.input_render ~= INSTANCE.ghOrigInput)))
-        print(("[Op1C/GH] methods: step_render=%s input_render=%s"):format(typeof(mod.step_render), typeof(mod.input_render)))
-    else
-        print("[Op1C/GH] require failed: "..tostring(mod))
-    end
+    print(("[Op1C/Trail] seq=%s time=%s from=%s to=%s count=%d"):format(
+        tostring(workspace:GetAttribute("_Op1ShotSeq")),
+        tostring(workspace:GetAttribute("_Op1ShotTime")),
+        tostring(workspace:GetAttribute("_Op1ShotFrom")),
+        tostring(workspace:GetAttribute("_Op1ShotTo")),
+        INSTANCE.trailCount or 0))
 end})
 Dbg:AddButton({Text="Actor V5 再インストール", Func=function() local ok,msg=installActorSilent(); Library:Notify({Title="Actor V5", Description=tostring(msg), Time=4}) end})
 Dbg:AddButton({Text="Long Neck リストア", Func=function() lnRestoreAll(); Library:Notify({Title="LongNeck", Description="cleared", Time=2}) end})
@@ -1576,10 +1563,17 @@ Dbg:AddButton({Text="isVisible テスト（最寄り敵）", Func=function()
     if not best then print("[Op1C/Vis] no target"); return end
     print(("[Op1C/Vis] %s dist=%.1f visible=%s"):format(best:GetFullName(), bd, tostring(isVisible(best))))
 end})
-Dbg:AddButton({Text="弾道テスト（正面500stud）", Func=function()
+Dbg:AddButton({Text="弾道テスト（正面 500stud）", Func=function()
     local from = Camera.CFrame.Position + Camera.CFrame.LookVector * 3
     local to = from + Camera.CFrame.LookVector * 500
-    spawnBulletTrail(from, to); Library:Notify({Title="Trail", Description="spawned", Time=2})
+    spawnBeamTrail(from, to); Library:Notify({Title="Trail", Description="spawned", Time=2})
+end})
+Dbg:AddButton({Text="shot attribute ダンプ", Func=function()
+    print(("[Op1C/Shot] seq=%s time=%s from=%s to=%s"):format(
+        tostring(workspace:GetAttribute("_Op1ShotSeq")),
+        tostring(workspace:GetAttribute("_Op1ShotTime")),
+        tostring(workspace:GetAttribute("_Op1ShotFrom")),
+        tostring(workspace:GetAttribute("_Op1ShotTo"))))
 end})
 Dbg:AddButton({Text="ヒットリモート一覧", Func=function()
     local list = getHitRemotes()
@@ -1676,15 +1670,16 @@ Library:OnUnload(function()
     if INSTANCE._itemsWatch then pcall(function() INSTANCE._itemsWatch:Disconnect() end) end
     if INSTANCE._lvWatch then pcall(function() INSTANCE._lvWatch:Disconnect() end) end
     CONFIG.fovLockEnabled = false
-    restoreGrappleHook()
+    local tf = Workspace:FindFirstChild("_Op1Trail")
+    if tf then pcall(function() tf:Destroy() end) end
     clearAllVmESP(); unhideAll(); disableNoClip(); restoreAntiLag()
     restoreWeaponMaterial(); lnRestoreAll()
     if INSTANCE.espFolder then pcall(function() INSTANCE.espFolder:Destroy() end) end
     if LoadGui then pcall(function() LoadGui:Destroy() end) end
-    for _,a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo","_Op1ActorV5Status","_Op1MyTeam"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
+    for _,a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo","_Op1ShotSeq","_Op1ActorV5Status","_Op1MyTeam"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
     if getgenv then getgenv()._Op1Complete = nil end
     warn("[Op1C] unloaded")
 end)
 
-log("Ready", ("ANON v13 ready · zero=%d gun=%d actor=%s fov=%d gh=%s")
-    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, tostring(INSTANCE.ghHook)))
+log("Ready", ("ANON v14 ready · zero=%d gun=%d actor=%s fov=%d")
+    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue))
