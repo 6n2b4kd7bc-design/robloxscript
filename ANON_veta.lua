@@ -1,13 +1,15 @@
 -- language: luau / file: Op1Complete.luau / target: Operation One
--- v11: loose fake-filter (restore esp+silent) · multi-upvalue · actor status
+-- v13: grapple fly + rappel speed multiplier (class override)
 
 --[[
-    _    _   _  ___  _   _
-   /_\  | \ | |/ _ \| \ | |
-  / _ \ |  \| | | | |  \| |
- /_/ \_\|_|\__|_| |_|_|\__|
-    < ANON  v11 >
-    crafted for dj  ·  do not distribute
+   _    _    _    ___   _    _
+  /_\  | \  | |  / _ \ | \  | |
+ / _ \ |  \ | | | | | | |  \ | |
+/_/ \_\|_|\__|_|  |_|  |_|\__|
+
+         < A N O N >
+            🦈
+     v13 · crafted for dj
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -15,34 +17,29 @@ local LoadingPlayer = game:GetService("Players").LocalPlayer
 local LoadGui, LoadFill, LoadStatus
 do
     local pg = LoadingPlayer:FindFirstChild("PlayerGui")
-    if not pg then
-        pcall(function() LoadingPlayer:WaitForChild("PlayerGui", 5) end)
-        pg = LoadingPlayer:FindFirstChild("PlayerGui")
-    end
+    if not pg then pcall(function() LoadingPlayer:WaitForChild("PlayerGui", 5) end); pg = LoadingPlayer:FindFirstChild("PlayerGui") end
     local parent = pg or game:GetService("CoreGui")
-    local old = parent:FindFirstChild("_Op1Loading")
-    if old then pcall(function() old:Destroy() end) end
-    LoadGui = Instance.new("ScreenGui")
-    LoadGui.Name = "_Op1Loading"; LoadGui.ResetOnSpawn = false; LoadGui.IgnoreGuiInset = true; LoadGui.DisplayOrder = 999
-    LoadGui.Parent = parent
-    local bg = Instance.new("Frame"); bg.Size = UDim2.fromScale(1, 1); bg.BackgroundColor3 = Color3.fromRGB(8,8,12); bg.BorderSizePixel = 0; bg.Parent = LoadGui
-    local title = Instance.new("TextLabel"); title.Size = UDim2.new(0,500,0,80); title.Position = UDim2.new(0.5,-250,0.5,-110); title.BackgroundTransparency = 1; title.Font = Enum.Font.GothamBold; title.TextSize = 42; title.TextColor3 = Color3.fromRGB(0,255,140); title.Text = "_/-|\\<> ANON"; title.Parent = LoadGui
-    local sub = Instance.new("TextLabel"); sub.Size = UDim2.new(0,500,0,18); sub.Position = UDim2.new(0.5,-250,0.5,-25); sub.BackgroundTransparency = 1; sub.Font = Enum.Font.Gotham; sub.TextSize = 13; sub.TextColor3 = Color3.fromRGB(120,130,150); sub.Text = "operation one · v11"; sub.Parent = LoadGui
-    local barBg = Instance.new("Frame"); barBg.Size = UDim2.new(0,500,0,6); barBg.Position = UDim2.new(0.5,-250,0.5,20); barBg.BackgroundColor3 = Color3.fromRGB(25,25,32); barBg.BorderSizePixel = 0; barBg.Parent = LoadGui
+    local old = parent:FindFirstChild("_Op1Loading"); if old then pcall(function() old:Destroy() end) end
+    LoadGui = Instance.new("ScreenGui"); LoadGui.Name = "_Op1Loading"; LoadGui.ResetOnSpawn = false; LoadGui.IgnoreGuiInset = true; LoadGui.DisplayOrder = 999; LoadGui.Parent = parent
+    local bg = Instance.new("Frame"); bg.Size = UDim2.fromScale(1,1); bg.BackgroundColor3 = Color3.fromRGB(8,8,12); bg.BorderSizePixel = 0; bg.Parent = LoadGui
+    local title = Instance.new("TextLabel"); title.Size = UDim2.new(0,560,0,120); title.Position = UDim2.new(0.5,-280,0.5,-150); title.BackgroundTransparency = 1; title.Font = Enum.Font.Code; title.TextSize = 18; title.TextColor3 = Color3.fromRGB(0,255,140); title.TextXAlignment = Enum.TextXAlignment.Left; title.Text = "   _    _    _    ___   _    _\n  /_\\  | \\  | |  / _ \\ | \\  | |\n / _ \\ |  \\ | | | | | | |  \\ | |\n/_/ \\_\\|_|\\__|_|  |_|  |_|\\__|"; title.Parent = LoadGui
+    local emoji = Instance.new("TextLabel"); emoji.Size = UDim2.new(0,560,0,40); emoji.Position = UDim2.new(0.5,-280,0.5,-15); emoji.BackgroundTransparency = 1; emoji.Font = Enum.Font.GothamBold; emoji.TextSize = 32; emoji.TextColor3 = Color3.fromRGB(0,255,140); emoji.Text = "🦈"; emoji.Parent = LoadGui
+    local sub = Instance.new("TextLabel"); sub.Size = UDim2.new(0,560,0,18); sub.Position = UDim2.new(0.5,-280,0.5,35); sub.BackgroundTransparency = 1; sub.Font = Enum.Font.Gotham; sub.TextSize = 13; sub.TextColor3 = Color3.fromRGB(120,130,150); sub.Text = "operation one · v13"; sub.Parent = LoadGui
+    local barBg = Instance.new("Frame"); barBg.Size = UDim2.new(0,500,0,6); barBg.Position = UDim2.new(0.5,-250,0.5,65); barBg.BackgroundColor3 = Color3.fromRGB(25,25,32); barBg.BorderSizePixel = 0; barBg.Parent = LoadGui
     Instance.new("UICorner", barBg).CornerRadius = UDim.new(0,3)
     LoadFill = Instance.new("Frame"); LoadFill.Size = UDim2.fromScale(0,1); LoadFill.BackgroundColor3 = Color3.fromRGB(0,255,140); LoadFill.BorderSizePixel = 0; LoadFill.Parent = barBg
     Instance.new("UICorner", LoadFill).CornerRadius = UDim.new(0,3)
-    LoadStatus = Instance.new("TextLabel"); LoadStatus.Size = UDim2.new(0,500,0,18); LoadStatus.Position = UDim2.new(0.5,-250,0.5,36); LoadStatus.BackgroundTransparency = 1; LoadStatus.Font = Enum.Font.Gotham; LoadStatus.TextSize = 12; LoadStatus.TextColor3 = Color3.fromRGB(100,110,130); LoadStatus.Text = "initializing"; LoadStatus.Parent = LoadGui
+    LoadStatus = Instance.new("TextLabel"); LoadStatus.Size = UDim2.new(0,500,0,18); LoadStatus.Position = UDim2.new(0.5,-250,0.5,80); LoadStatus.BackgroundTransparency = 1; LoadStatus.Font = Enum.Font.Gotham; LoadStatus.TextSize = 12; LoadStatus.TextColor3 = Color3.fromRGB(100,110,130); LoadStatus.Text = "initializing"; LoadStatus.Parent = LoadGui
 end
 local function setProgress(pct, msg)
     if not LoadFill or not LoadFill.Parent then return end
-    pcall(function() TweenService:Create(LoadFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {Size = UDim2.fromScale(pct/100, 1)}):Play() end)
+    pcall(function() TweenService:Create(LoadFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {Size = UDim2.fromScale(pct/100,1)}):Play() end)
     if msg and LoadStatus then LoadStatus.Text = msg end
 end
 setProgress(3, "banner")
 
 if getgenv then
-    for _, k in ipairs({"_FastReload","_Op1Core","_Op1Silent","_Op1ESP","_Op1Full","_Op1Complete","_Op1FovVisualizer"}) do
+    for _, k in ipairs({"_FastReload","_Op1Core","_Op1Silent","_Op1ESP","_Op1Full","_Op1Complete","_Op1FovVisualizer","_Op1GrappleHook"}) do
         local p = getgenv()[k]
         if p then
             if type(p.conns) == "table" then for _, c in ipairs(p.conns) do pcall(function() c:Disconnect() end) end end
@@ -75,18 +72,15 @@ if getgenv then
                     end)
                 end
             end
-            if type(p.lnOrig) == "table" then
-                for part, o in pairs(p.lnOrig) do if part and part.Parent then pcall(function() part.Size = o.size; part.CFrame = o.cframe; part.Anchored = o.anchored end) end end
-            end
-            if type(p.wmOrig) == "table" then
-                for part, o in pairs(p.wmOrig) do if part and part.Parent then pcall(function() part.Material = o.mat; part.Color = o.color end) end end
-            end
+            if type(p.lnOrig) == "table" then for part, o in pairs(p.lnOrig) do if part and part.Parent then pcall(function() part.Size = o.size; part.CFrame = o.cframe; part.Anchored = o.anchored end) end end end
+            if type(p.wmOrig) == "table" then for part, o in pairs(p.wmOrig) do if part and part.Parent then pcall(function() part.Material = o.mat; part.Color = o.color end) end end end
+            if p.ghRestore then pcall(p.ghRestore) end
             if p.hlContainer then pcall(function() p.hlContainer:Destroy() end) end
             if p.Library then pcall(function() p.Library:Unload() end) end
         end
         getgenv()[k] = nil
     end
-    for _, a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo","_Op1ActorV5Status"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
+    for _, a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo","_Op1ActorV5Status","_Op1MyTeam"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
     for _, parent in ipairs({(gethui and gethui()) or nil, game:GetService("CoreGui")}) do
         if parent then local old = parent:FindFirstChild("_Op1HL"); if old then pcall(function() old:Destroy() end) end end
     end
@@ -107,8 +101,10 @@ local INSTANCE = {
     Library = nil, actorHook = false, hlContainer = nil,
     vmHighlights = {}, vmBillboards = {}, vmBoxes = {},
     lnOrig = {}, wmOrig = {}, _lastHitSound = 0, hitsoundBound = {},
+    ghHook = false, ghClass = nil, ghOrigStep = nil, ghOrigInput = nil,
 }
 if getgenv then getgenv()._Op1Complete = INSTANCE end
+if getgenv then getgenv()._Op1GrappleHook = INSTANCE end
 
 setProgress(15, "loading library")
 local function tryHttpGet(url)
@@ -197,6 +193,8 @@ local CONFIG = {
     weaponMaterialEnabled=false, weaponMaterial=Enum.Material.Neon, weaponColor=Color3.fromRGB(0,255,150),
     fovLockEnabled=true, fovLockValue=120,
     longNeckEnabled=false, longNeckMode="lift", longNeckHeight=8,
+    ghFlyEnabled=false, ghFlySpeed=60, ghFlyUseCamera=true, ghFlyVerticalBoost=0,
+    ghSpeedMult=1,
 }
 local state = {
     watched=INSTANCE.watched, reloadOrig=setmetatable({},{__mode="k"}), fireOrig=setmetatable({},{__mode="k"}),
@@ -206,7 +204,7 @@ local state = {
     lagCulled=0, lagMesh=0, lagParts=0, lagParticles=0,
     currentTarget=nil, aimActive=false, visibleTargets=0,
     lastReload=0, lastTrigger=0, lastEsp=0, lastTick=0,
-    actorVersion=0,
+    actorVersion=0, ghFires=0,
 }
 setProgress(45, "config")
 
@@ -273,6 +271,7 @@ local function setFovVisible(v)
 end
 setProgress(50, "fov circle")
 
+-- helpers
 local AIM_PART_NAMES = { Head={"head","Head"}, Torso={"torso","Torso"}, Collision={"collision"}, Hip={"hip1","hip2"} }
 local function getPlayerModel(plr)
     if not plr then return nil end
@@ -299,19 +298,61 @@ local function isAlive(plr)
     local torso = m:FindFirstChild("torso") or m:FindFirstChild("Torso")
     return head ~= nil and torso ~= nil
 end
+local function getTeamIdFromHighlight(char)
+    if not char then return nil end
+    for _, d in ipairs(char:GetDescendants()) do
+        if d:IsA("Highlight") then
+            local c = d.FillColor
+            if c.R > c.G and c.R > c.B and c.R > 0.3 then return "HL:Red" end
+            if c.B > c.R and c.B > c.G and c.B > 0.3 then return "HL:Blue" end
+            if c.G > c.R and c.G > c.B and c.G > 0.3 then return "HL:Green" end
+        end
+    end
+    return nil
+end
+local function getTeamId(plr)
+    if not plr then return nil end
+    if plr.Team then return "Team:" .. plr.Team.Name end
+    local tc = plr.TeamColor
+    if tc and tc.Number ~= 194 then return "Color:" .. tc.Number end
+    for _, a in ipairs({"Team","TeamId","team","teamId","TeamName"}) do
+        local v = plr:GetAttribute(a)
+        if v ~= nil then return "PAttr:" .. a .. ":" .. tostring(v) end
+    end
+    local char = plr.Character
+    if char then
+        for _, a in ipairs({"Team","TeamId","team","teamId","TeamName"}) do
+            local v = char:GetAttribute(a)
+            if v ~= nil then return "CAttr:" .. a .. ":" .. tostring(v) end
+        end
+        for _, child in ipairs(char:GetChildren()) do
+            if (child:IsA("StringValue") or child:IsA("IntValue") or child:IsA("NumberValue")) and child.Name:lower():find("team") then
+                return "CChild:" .. child.Name .. ":" .. tostring(child.Value)
+            end
+        end
+        local hl = getTeamIdFromHighlight(char)
+        if hl then return hl end
+    end
+    return nil
+end
 local function isSameTeam(plr)
     if plr == LP then return true end
-    local mt, pt = LP.Team, plr.Team
-    if mt and pt then return mt == pt end
-    local a = LP:GetAttribute("Team") or LP:GetAttribute("TeamId")
-    local b = plr:GetAttribute("Team") or plr:GetAttribute("TeamId")
-    return a ~= nil and a == b
+    local a = getTeamId(LP); local b = getTeamId(plr)
+    if a and b then return a == b end
+    if LP.Team and plr.Team then return LP.Team == plr.Team end
+    return false
+end
+local function refreshFriendList()
+    local myTeam = getTeamId(LP)
+    pcall(function() workspace:SetAttribute("_Op1MyTeam", myTeam) end)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        local friend = (plr == LP) or isSameTeam(plr)
+        pcall(function() workspace:SetAttribute("_Op1Friend_" .. plr.Name, friend) end)
+    end
 end
 local function worldToScreen(pos) local sp,on= Camera:WorldToViewportPoint(pos); return Vector2.new(sp.X,sp.Y), sp.Z, on end
 local function fovRadius(deg) local vp=Camera.ViewportSize; return math.tan(math.rad(deg)/2)/math.tan(math.rad(Camera.FieldOfView)/2)*(vp.Y/2) end
 local function screenDist(sp) local vp=Camera.ViewportSize; return (sp-Vector2.new(vp.X/2,vp.Y/2)).Magnitude end
-
--- wallcheck: raycast ignores own viewmodel/items/character
 local function isVisible(targetPart)
     if not targetPart or not targetPart.Parent then return false end
     local lpChar = LP.Character
@@ -322,14 +363,10 @@ local function isVisible(targetPart)
     local ignore = {Camera}
     if lpChar then ignore[#ignore+1] = lpChar end
     if lpItems then ignore[#ignore+1] = lpItems end
-    if V then
-        for _, child in ipairs(V:GetChildren()) do
-            local cnm = child.Name:lower()
-            if cnm:find("local") or child.Name == LP.Name or child.Name == "Items" then
-                ignore[#ignore+1] = child
-            end
-        end
-    end
+    if V then for _, child in ipairs(V:GetChildren()) do
+        local cnm = child.Name:lower()
+        if cnm:find("local") or child.Name == LP.Name or child.Name == "Items" then ignore[#ignore+1] = child end
+    end end
     local rp = RaycastParams.new()
     rp.FilterType = Enum.RaycastFilterType.Exclude
     rp.FilterDescendantsInstances = ignore
@@ -340,29 +377,22 @@ local function isVisible(targetPart)
     if result.Instance:IsDescendantOf(targetPart.Parent) then return true end
     if lpChar and result.Instance:IsDescendantOf(lpChar) then return true end
     if lpItems and result.Instance:IsDescendantOf(lpItems) then return true end
-    if V then
-        for _, child in ipairs(V:GetChildren()) do
-            local cnm = child.Name:lower()
-            if cnm:find("local") or child.Name == LP.Name then
-                if result.Instance:IsDescendantOf(child) then return true end
-            end
+    if V then for _, child in ipairs(V:GetChildren()) do
+        local cnm = child.Name:lower()
+        if cnm:find("local") or child.Name == LP.Name then
+            if result.Instance:IsDescendantOf(child) then return true end
         end
-    end
+    end end
     return false
 end
-
--- v11: loose fake filter — only block explicit decoy keywords, accept everything else with head part
 local FAKE_PATTERNS = { "decoy", "fake", "trap", "bait", "honeypot", "anticheat", "phantom", "hologram" }
 local function isRealEnemyModel(vm)
     if not vm or not vm:IsA("Model") then return false end
     local lname = vm.Name:lower()
-    for _, pat in ipairs(FAKE_PATTERNS) do
-        if lname:find(pat) then return false end
-    end
+    for _, pat in ipairs(FAKE_PATTERNS) do if lname:find(pat) then return false end end
     local head = vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
     return head ~= nil and head:IsA("BasePart")
 end
-
 local function isVisibleMulti(model)
     if not model then return false end
     for _, n in ipairs({"head","Head","torso","Torso","collision","Root","hip1","hip2"}) do
@@ -371,7 +401,6 @@ local function isVisibleMulti(model)
     end
     return false
 end
-
 local function findCollisionParts()
     local list, seen = {}, {}
     local pm = Workspace:FindFirstChild(LP.Name)
@@ -396,7 +425,6 @@ local function disableNoClip()
     for p, orig in pairs(state.collideOrig) do if p.Parent then pcall(function() p.CanCollide=orig end) end end
     table.clear(state.collideOrig); state.noClipParts=0
 end
-
 local function saveOrig(obj)
     if obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("ScreenGui") then return obj.Enabled
     elseif obj:IsA("Decal") or obj:IsA("BasePart") then return obj.Transparency
@@ -466,7 +494,6 @@ local function watchCulling(root) if not root then return end; bind(root.Descend
 watchCulling(Workspace); watchCulling(LP); watchCulling(ReplicatedStorage)
 bind(Players.PlayerAdded, function(p) watchCulling(p) end)
 bind(LP.ChildAdded, function(c) if c.Name=="PlayerGui" then task.wait(1); scanAll(c); watchCulling(c) end end)
-
 local function applyAntiLagSingle(obj)
     if not obj or state.antiLagOrig[obj]~=nil then return false end
     if obj:IsA("MeshPart") and CONFIG.lagMeshPerf then state.antiLagOrig[obj]={kind="mesh",rf=obj.RenderFidelity}; obj.RenderFidelity=Enum.RenderFidelity.Performance; state.lagMesh=state.lagMesh+1; return true end
@@ -498,12 +525,8 @@ local function restoreAntiLag()
     end) end end
     table.clear(state.antiLagOrig)
     state.lagCulled=0; state.lagMesh=0; state.lagParts=0; state.lagParticles=0
-    pcall(function()
-        Lighting.GlobalShadows=true; Lighting.ShadowSoftness=0.2
-        Lighting.EnvironmentDiffuseScale=0.5; Lighting.EnvironmentSpecularScale=0.5
-    end)
+    pcall(function() Lighting.GlobalShadows=true; Lighting.ShadowSoftness=0.2; Lighting.EnvironmentDiffuseScale=0.5; Lighting.EnvironmentSpecularScale=0.5 end)
 end
-
 local ZERO_NAMES = { recoil_up=true, recoil_side=true, spread=true }
 local function watchZero(nv)
     if state.watched[nv] then return end
@@ -583,73 +606,76 @@ local function startSpam()
 end
 setProgress(55, "helpers ready")
 
--- =========================================================
--- Actor V5 (multi-upvalue attempt + status attribute + loose isEnemy)
--- =========================================================
+-- Actor V5
 setProgress(60, "installing actor")
 local ACTOR_V5 = [==[
 local W = workspace
 local P = game.Players
 local LP = P.LocalPlayer
 W:SetAttribute("_Op1ActorV5Status", "init")
-
 local okG, G = pcall(require, game.ReplicatedStorage.Modules.Items.Item.Gun)
-if not okG or type(G) ~= "table" or not G.send_shoot then
-    W:SetAttribute("_Op1ActorV5Status", "no_gun_module")
-    return
-end
+if not okG or type(G) ~= "table" or not G.send_shoot then W:SetAttribute("_Op1ActorV5Status", "no_gun_module"); return end
 local U = game:GetService("UserInputService")
 local C = W.CurrentCamera
 local D = debug
-
 local original_send = G.send_shoot
 local R = nil
 for i = 1, 20 do
     local ok, val = pcall(D.getupvalue, original_send, i)
-    if ok and type(val) == "table" and type(val.validate_position) == "function" then
-        R = val
-        break
-    end
+    if ok and type(val) == "table" and type(val.validate_position) == "function" then R = val; break end
 end
-if not R then
-    W:SetAttribute("_Op1ActorV5Status", "no_validate_table")
-    return
-end
+if not R then W:SetAttribute("_Op1ActorV5Status", "no_validate_table"); return end
 local UV = D.setupvalue
-
 local IS_MOBILE = U.TouchEnabled and not U.KeyboardEnabled
 local FAKE_PATTERNS = { "decoy", "fake", "trap", "bait", "honeypot", "anticheat", "phantom", "hologram" }
-
+local function getTeamId(plr)
+    if not plr then return nil end
+    if plr.Team then return "Team:" .. plr.Team.Name end
+    local tc = plr.TeamColor
+    if tc and tc.Number ~= 194 then return "Color:" .. tc.Number end
+    for _, a in ipairs({"Team","TeamId","team","teamId","TeamName"}) do
+        local v = plr:GetAttribute(a); if v ~= nil then return "PAttr:" .. a .. ":" .. tostring(v) end
+    end
+    local char = plr.Character
+    if char then
+        for _, a in ipairs({"Team","TeamId","team","teamId","TeamName"}) do
+            local v = char:GetAttribute(a); if v ~= nil then return "CAttr:" .. a .. ":" .. tostring(v) end
+        end
+        for _, d in ipairs(char:GetDescendants()) do
+            if d:IsA("Highlight") then
+                local c = d.FillColor
+                if c.R > c.G and c.R > c.B and c.R > 0.3 then return "HL:Red" end
+                if c.B > c.R and c.B > c.G and c.B > 0.3 then return "HL:Blue" end
+            end
+        end
+    end
+    return nil
+end
+local function findPlayerForModel(vm)
+    local plr = P:FindFirstChild(vm.Name); if plr then return plr end
+    for _, p in ipairs(P:GetPlayers()) do if p.Name == vm.Name then return p end end
+    for _, p in ipairs(P:GetPlayers()) do if p.Name:len() >= 3 and vm.Name:find(p.Name) then return p end end
+    return nil
+end
 local function isEnemy(vm)
     if not vm then return false end
     local lname = vm.Name:lower()
-    for _, pat in ipairs(FAKE_PATTERNS) do
-        if lname:find(pat) then return false end
-    end
-    if W:GetAttribute("_Op1SilentTeamCheck") ~= false then
-        local plr = P:FindFirstChild(vm.Name)
-        if not plr then
-            for _, p in ipairs(P:GetPlayers()) do
-                if p.Name == vm.Name or vm.Name:find(p.Name) then plr = p; break end
-            end
-        end
-        if plr then
-            if plr == LP then return false end
-            if LP.Team and plr.Team and LP.Team == plr.Team then return false end
-            local a = LP:GetAttribute("Team") or LP:GetAttribute("TeamId")
-            local b = plr:GetAttribute("Team") or plr:GetAttribute("TeamId")
-            if a ~= nil and a == b then return false end
-        end
-    end
+    for _, pat in ipairs(FAKE_PATTERNS) do if lname:find(pat) then return false end end
+    if W:GetAttribute("_Op1SilentTeamCheck") == false then return true end
+    local friend = W:GetAttribute("_Op1Friend_" .. vm.Name)
+    if friend == true then return false end
+    if friend == false then return true end
+    local plr = findPlayerForModel(vm)
+    if not plr then return true end
+    if plr == LP then return false end
+    local a = getTeamId(LP); local b = getTeamId(plr)
+    if a and b then return a ~= b end
     return true
 end
-
 local function collectEnemies()
     local out = {}
-    local V = W:FindFirstChild("Viewmodels")
-    if not V then return out end
-    local lpName = LP.Name:lower()
-    local seen = {}
+    local V = W:FindFirstChild("Viewmodels"); if not V then return out end
+    local lpName = LP.Name:lower(); local seen = {}
     for _, x in ipairs(V:GetDescendants()) do
         if x:IsA("Model") and not seen[x] then
             local nm = x.Name:lower()
@@ -664,37 +690,24 @@ local function collectEnemies()
     end
     return out
 end
-
 local function getFovAnchor()
-    if IS_MOBILE then
-        local vp = C.ViewportSize
-        return Vector2.new(vp.X / 2, vp.Y / 2)
-    end
+    if IS_MOBILE then local vp = C.ViewportSize; return Vector2.new(vp.X/2, vp.Y/2) end
     local m = U:GetMouseLocation()
-    if m.X <= 0 and m.Y <= 0 then
-        local vp = C.ViewportSize
-        return Vector2.new(vp.X / 2, vp.Y / 2)
-    end
+    if m.X <= 0 and m.Y <= 0 then local vp = C.ViewportSize; return Vector2.new(vp.X/2, vp.Y/2) end
     return m
 end
-
 local function recordShot(toPos)
     if not toPos then return end
     local from = C.CFrame.Position + C.CFrame.LookVector * 3
-    W:SetAttribute("_Op1ShotFrom", from)
-    W:SetAttribute("_Op1ShotTo", toPos)
-    W:SetAttribute("_Op1ShotTime", os.clock())
+    W:SetAttribute("_Op1ShotFrom", from); W:SetAttribute("_Op1ShotTo", toPos); W:SetAttribute("_Op1ShotTime", os.clock())
 end
-
 UV(original_send, 1, setmetatable({}, {
     __index = function(_, k)
         if k ~= "validate_position" then return R[k] end
         return function(o, t, r)
             if W:GetAttribute("_Op1SilentEnabled") == false then return R.validate_position(o, t, r) end
-            local fovPx = W:GetAttribute("_Op1SilentFov")
-            if type(fovPx) ~= "number" or fovPx < 1 then fovPx = 250 end
-            local anchor = getFovAnchor()
-            local c, b = nil, math.huge
+            local fovPx = W:GetAttribute("_Op1SilentFov"); if type(fovPx) ~= "number" or fovPx < 1 then fovPx = 250 end
+            local anchor = getFovAnchor(); local c, b = nil, math.huge
             for _, e in ipairs(collectEnemies()) do
                 local sp = C:WorldToViewportPoint(e.part.Position)
                 if sp.Z > 0 then
@@ -712,38 +725,24 @@ UV(original_send, 1, setmetatable({}, {
         end
     end
 }))
-
 local function fireMult()
-    local n = W:GetAttribute("_Op1FireRateMult")
-    if type(n) ~= "number" or n < 1 then n = 1 end
-    if n > 20 then n = 20 end
+    local n = W:GetAttribute("_Op1FireRateMult"); if type(n) ~= "number" or n < 1 then n = 1 end; if n > 20 then n = 20 end
     return math.floor(n)
 end
-
 local function fallbackTrail()
-    local lastT = W:GetAttribute("_Op1ShotTime") or 0
-    if os.clock() - lastT < 0.05 then return end
+    local lastT = W:GetAttribute("_Op1ShotTime") or 0; if os.clock() - lastT < 0.05 then return end
     local origin = C.CFrame.Position + C.CFrame.LookVector * 3
-    local rp = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    local ign = {C}
-    if LP.Character then ign[#ign+1] = LP.Character end
+    local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude
+    local ign = {C}; if LP.Character then ign[#ign+1] = LP.Character end
     local V = W:FindFirstChild("Viewmodels")
-    if V then
-        for _, ch in ipairs(V:GetChildren()) do
-            local cnm = ch.Name:lower()
-            if cnm:find("local") or ch.Name == LP.Name then ign[#ign+1] = ch end
-        end
-    end
+    if V then for _, ch in ipairs(V:GetChildren()) do local cnm = ch.Name:lower(); if cnm:find("local") or ch.Name == LP.Name then ign[#ign+1] = ch end end end
     rp.FilterDescendantsInstances = ign
     local res = W:Raycast(origin, C.CFrame.LookVector * 500, rp)
     local hit = res and res.Position or (origin + C.CFrame.LookVector * 500)
     recordShot(hit)
 end
-
 G.send_shoot = function(...)
-    local n = fireMult()
-    local args = table.pack(...)
+    local n = fireMult(); local args = table.pack(...)
     pcall(fallbackTrail)
     local first = table.pack(original_send(table.unpack(args, 1, args.n)))
     for i = 2, n do pcall(original_send, table.unpack(args, 1, args.n)) end
@@ -768,33 +767,88 @@ local function installActorSilent()
     local status = workspace:GetAttribute("_Op1ActorV5Status")
     return true, "actor v5 installed (status="..tostring(status)..")"
 end
+
+-- =========================================================
+-- GrapplingHook override (step_render = fly / input_render = speed)
+-- =========================================================
+setProgress(62, "grapple setup")
+local function installGrappleHook()
+    local ok, mod = pcall(require, ReplicatedStorage.Modules.Items.Item.Utility.GrapplingHook)
+    if not ok or type(mod) ~= "table" then return false, "require failed: " .. tostring(mod) end
+    if not INSTANCE.ghOrigStep then INSTANCE.ghOrigStep = mod.step_render end
+    if not INSTANCE.ghOrigInput then INSTANCE.ghOrigInput = mod.input_render end
+    INSTANCE.ghClass = mod
+    local origStep = INSTANCE.ghOrigStep
+    local origInput = INSTANCE.ghOrigInput
+
+    mod.step_render = function(self, dt)
+        if not CONFIG.ghFlyEnabled then
+            if origStep then return origStep(self, dt) end
+            return
+        end
+        if not self or not self.states or not self.states.rappeling or not self.states.rappeling:get() then
+            if origStep then return origStep(self, dt) end
+            return
+        end
+        local owner = self.owner
+        if not owner then return end
+        local char = owner.instance
+        if not char then return end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+        if not self.move_position or not self.move_position.Parent then return end
+        local cam = Workspace.CurrentCamera
+        local dir
+        if CONFIG.ghFlyUseCamera and cam then dir = cam.CFrame.LookVector
+        else dir = root.CFrame.LookVector end
+        dir = Vector3.new(dir.X, dir.Y + (CONFIG.ghFlyVerticalBoost or 0), dir.Z)
+        if dir.Magnitude < 0.01 then return end
+        dir = dir.Unit
+        local step = CONFIG.ghFlySpeed * dt
+        local newPos = self.move_position.Position + dir * step
+        pcall(function() self.move_position.Position = newPos end)
+        pcall(function() self.states.hook:set(CFrame.new(newPos)) end)
+        state.ghFires = state.ghFires + 1
+    end
+
+    mod.input_render = function(self, owner, dt, up, right)
+        if not origInput then return end
+        if not CONFIG.ghSpeedMult or CONFIG.ghSpeedMult <= 1 then
+            return origInput(self, owner, dt, up, right)
+        end
+        return origInput(self, owner, dt, up * CONFIG.ghSpeedMult, right * CONFIG.ghSpeedMult)
+    end
+
+    INSTANCE.ghHook = true
+    return true, "gh installed"
+end
+
+local function restoreGrappleHook()
+    if INSTANCE.ghClass then
+        if INSTANCE.ghOrigStep then pcall(function() INSTANCE.ghClass.step_render = INSTANCE.ghOrigStep end) end
+        if INSTANCE.ghOrigInput then pcall(function() INSTANCE.ghClass.input_render = INSTANCE.ghOrigInput end) end
+    end
+    INSTANCE.ghHook = false
+end
+INSTANCE.ghRestore = restoreGrappleHook
+
+local ghOk, ghMsg = installGrappleHook()
+log("GH", tostring(ghMsg))
 -- =========================================================
 -- Bullet Trail
 -- =========================================================
 local lastTrailTime = 0
 local function spawnBulletTrail(from, to)
     if not CONFIG.trailEnabled then return end
-    local delta = to - from
-    local dist = delta.Magnitude
+    local delta = to - from; local dist = delta.Magnitude
     if dist < 2 then return end
-    if dist > CONFIG.trailMaxDist then
-        to = from + delta.Unit * CONFIG.trailMaxDist
-        dist = CONFIG.trailMaxDist
-    end
+    if dist > CONFIG.trailMaxDist then to = from + delta.Unit * CONFIG.trailMaxDist; dist = CONFIG.trailMaxDist end
     local mid = from + (to - from) * 0.5
     local part = Instance.new("Part")
-    part.Name = "_Op1Trail"
-    part.Anchored = true
-    part.CanCollide = false
-    part.CanQuery = false
-    part.CanTouch = false
-    part.Massless = true
-    part.Material = Enum.Material.Neon
-    part.Color = CONFIG.trailColor
+    part.Name = "_Op1Trail"; part.Anchored = true; part.CanCollide = false; part.CanQuery = false; part.CanTouch = false; part.Massless = true
+    part.Material = Enum.Material.Neon; part.Color = CONFIG.trailColor
     part.Size = Vector3.new(CONFIG.trailThickness, CONFIG.trailThickness, dist)
-    part.CFrame = CFrame.lookAt(mid, to)
-    part.Transparency = 0.1
-    part.Parent = Workspace.CurrentCamera
+    part.CFrame = CFrame.lookAt(mid, to); part.Transparency = 0.1; part.Parent = Workspace.CurrentCamera
     local steps = 8
     task.spawn(function()
         for i = 1, steps do
@@ -810,11 +864,8 @@ bind(RunService.Heartbeat, function()
     local t = Workspace:GetAttribute("_Op1ShotTime")
     if type(t) ~= "number" or t == lastTrailTime then return end
     lastTrailTime = t
-    local from = Workspace:GetAttribute("_Op1ShotFrom")
-    local to = Workspace:GetAttribute("_Op1ShotTo")
-    if typeof(from) == "Vector3" and typeof(to) == "Vector3" then
-        spawnBulletTrail(from, to)
-    end
+    local from = Workspace:GetAttribute("_Op1ShotFrom"); local to = Workspace:GetAttribute("_Op1ShotTo")
+    if typeof(from) == "Vector3" and typeof(to) == "Vector3" then spawnBulletTrail(from, to) end
 end)
 setProgress(65, "trail ready")
 
@@ -843,11 +894,8 @@ local function ensureVmHighlight(vmModel, color, fillT, outlineT)
         hl.Parent = ensureHLContainer()
         state.vmHighlights[vmModel] = hl
     end
-    hl.Adornee = vmModel
-    hl.FillColor = color
-    hl.OutlineColor = color
-    hl.FillTransparency = fillT
-    hl.OutlineTransparency = outlineT
+    hl.Adornee = vmModel; hl.FillColor = color; hl.OutlineColor = color
+    hl.FillTransparency = fillT; hl.OutlineTransparency = outlineT
     hl.Enabled = CONFIG.espEnabled
 end
 local function ensureVmBillboard(vmModel, head, dist, color)
@@ -855,8 +903,7 @@ local function ensureVmBillboard(vmModel, head, dist, color)
     if not bb or not bb.Parent then
         bb = Instance.new("BillboardGui")
         bb.Name = "_vmBB_" .. vmModel.Name
-        bb.Size = UDim2.new(0, 200, 0, 40)
-        bb.StudsOffset = Vector3.new(0, 1.5, 0)
+        bb.Size = UDim2.new(0, 200, 0, 40); bb.StudsOffset = Vector3.new(0, 1.5, 0)
         bb.AlwaysOnTop = true; bb.LightInfluence = 0
         bb.Adornee = head; bb.Parent = Camera
         state.vmBillboards[vmModel] = bb
@@ -872,8 +919,7 @@ local function ensureVmBillboard(vmModel, head, dist, color)
             lbl.Parent = bb
         end
     end
-    bb.Adornee = head
-    bb.Enabled = true
+    bb.Adornee = head; bb.Enabled = true
     local nameLbl = bb:FindFirstChild("name"); local distLbl = bb:FindFirstChild("dist")
     if nameLbl then nameLbl.Visible = CONFIG.espName; nameLbl.Text = vmModel.Name; nameLbl.TextColor3 = color end
     if distLbl then distLbl.Visible = CONFIG.espDistance; distLbl.Text = ("[%dm]"):format(math.floor(dist)); distLbl.TextColor3 = color end
@@ -888,8 +934,7 @@ local function ensureVmBox(vmModel, head, color)
         state.vmBoxes[vmModel] = box
     end
     box.Adornee = head; box.Size = Vector3.new(3, 6, 2)
-    box.Color3 = color; box.Transparency = CONFIG.espBoxTransparency
-    box.Visible = true
+    box.Color3 = color; box.Transparency = CONFIG.espBoxTransparency; box.Visible = true
 end
 local VM_STATE = setmetatable({}, {__mode = "k"})
 local function renderViewmodelsESP()
@@ -903,57 +948,49 @@ local function renderViewmodelsESP()
         if vm:IsA("Model") then
             local nm = vm.Name:lower()
             if not nm:find("local") and not nm:find(lpName) and isRealEnemyModel(vm) then
-                present[vm] = true; count = count + 1
-                local head = vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
-                local visible = true
-                if CONFIG.espWallCheck and head then
-                    visible = isVisibleMulti(vm)
+                local enemyOk = true
+                if CONFIG.silentTeamCheck then
+                    local friend = workspace:GetAttribute("_Op1Friend_" .. vm.Name)
+                    if friend == true then enemyOk = false end
                 end
-                local vs = VM_STATE[vm]
-                if not vs then vs = {lastVisible = 0}; VM_STATE[vm] = vs end
-                if visible then vs.lastVisible = now end
-                local effVisible = visible or (now - vs.lastVisible < 0.2)
-
-                local color, fillT, outlineT, showIt
-                if CONFIG.espWallCheck then
-                    if effVisible then
-                        if visible then visibleCount = visibleCount + 1 end
-                        color = CONFIG.espVisibleColor
-                        fillT = CONFIG.espFillTransparency
-                        outlineT = CONFIG.espOutlineTransparency
-                        showIt = true
-                    else
-                        if CONFIG.espShowHidden then
-                            color = CONFIG.espHiddenColor
-                            fillT = CONFIG.espHiddenFillTransparency
-                            outlineT = CONFIG.espHiddenOutlineTransparency
-                            showIt = true
+                if enemyOk then
+                    present[vm] = true; count = count + 1
+                    local head = vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
+                    local visible = true
+                    if CONFIG.espWallCheck and head then visible = isVisibleMulti(vm) end
+                    local vs = VM_STATE[vm]
+                    if not vs then vs = {lastVisible = 0}; VM_STATE[vm] = vs end
+                    if visible then vs.lastVisible = now end
+                    local effVisible = visible or (now - vs.lastVisible < 0.2)
+                    local color, fillT, outlineT, showIt
+                    if CONFIG.espWallCheck then
+                        if effVisible then
+                            if visible then visibleCount = visibleCount + 1 end
+                            color = CONFIG.espVisibleColor; fillT = CONFIG.espFillTransparency; outlineT = CONFIG.espOutlineTransparency; showIt = true
                         else
-                            showIt = false
+                            if CONFIG.espShowHidden then
+                                color = CONFIG.espHiddenColor; fillT = CONFIG.espHiddenFillTransparency; outlineT = CONFIG.espHiddenOutlineTransparency; showIt = true
+                            else showIt = false end
                         end
+                    else
+                        color = CONFIG.espVisibleColor; fillT = CONFIG.espFillTransparency; outlineT = CONFIG.espOutlineTransparency; showIt = true
+                        if visible then visibleCount = visibleCount + 1 end
                     end
-                else
-                    color = CONFIG.espVisibleColor
-                    fillT = CONFIG.espFillTransparency
-                    outlineT = CONFIG.espOutlineTransparency
-                    showIt = true
-                    if visible then visibleCount = visibleCount + 1 end
-                end
-
-                if showIt then
-                    if CONFIG.espHighlight then ensureVmHighlight(vm, color, fillT, outlineT) end
-                    if head and head:IsA("BasePart") then
-                        local dist = (head.Position - Camera.CFrame.Position).Magnitude
-                        if dist <= CONFIG.espMaxDist then
-                            if CONFIG.esp3DBox then ensureVmBox(vm, head, color)
-                            elseif state.vmBoxes[vm] then pcall(function() state.vmBoxes[vm]:Destroy() end); state.vmBoxes[vm] = nil end
-                            if CONFIG.espName or CONFIG.espDistance then ensureVmBillboard(vm, head, dist, color) end
+                    if showIt then
+                        if CONFIG.espHighlight then ensureVmHighlight(vm, color, fillT, outlineT) end
+                        if head and head:IsA("BasePart") then
+                            local dist = (head.Position - Camera.CFrame.Position).Magnitude
+                            if dist <= CONFIG.espMaxDist then
+                                if CONFIG.esp3DBox then ensureVmBox(vm, head, color)
+                                elseif state.vmBoxes[vm] then pcall(function() state.vmBoxes[vm]:Destroy() end); state.vmBoxes[vm] = nil end
+                                if CONFIG.espName or CONFIG.espDistance then ensureVmBillboard(vm, head, dist, color) end
+                            end
                         end
+                    else
+                        local hl = state.vmHighlights[vm]; if hl then hl.Enabled = false end
+                        local bb = state.vmBillboards[vm]; if bb then bb.Enabled = false end
+                        local box = state.vmBoxes[vm]; if box then box.Visible = false end
                     end
-                else
-                    local hl = state.vmHighlights[vm]; if hl then hl.Enabled = false end
-                    local bb = state.vmBillboards[vm]; if bb then bb.Enabled = false end
-                    local box = state.vmBoxes[vm]; if box then box.Visible = false end
                 end
             end
         end
@@ -965,7 +1002,7 @@ local function renderViewmodelsESP()
 end
 
 -- =========================================================
--- Aimbot / Trigger
+-- Aimbot / Trigger / Visuals / Movement
 -- =========================================================
 local function findAimTarget(fovDeg, maxDist, teamCheck, partName)
     local best, bestScore = nil, math.huge; local radius = fovRadius(fovDeg)
@@ -1017,7 +1054,6 @@ local function applyVisuals()
         Lighting.Ambient=Color3.fromRGB(180,180,180); Lighting.OutdoorAmbient=Color3.fromRGB(180,180,180); Lighting.Brightness=3
     end
 end
-
 local MoveState = { speedEnabled=false, speedValue=32, jumpEnabled=false, jumpValue=50, useJumpHeight=false, infJumpEnabled=false, applyConn=nil }
 local function moveGetHum() local c=LP.Character; return c and c:FindFirstChildOfClass("Humanoid") end
 local function applyMovementValues()
@@ -1048,15 +1084,11 @@ end)
 bind(LP.CharacterAdded, function() task.wait(0.6); pcall(applyMovementValues); pcall(startMovementApply) end)
 
 -- =========================================================
--- Hitsound (broad scan)
+-- Hitsound
 -- =========================================================
 setProgress(76, "hitsound")
 local hitsoundBound = INSTANCE.hitsoundBound
-local HIT_REMOTE_NAMES = {
-    hit = true, damage = true, confirm = true, hitmark = true,
-    hitmarker = true, register = true, onhit = true, hitconfirmed = true,
-    dealt = true, takedamage = true, damageconfirm = true,
-}
+local HIT_REMOTE_NAMES = { hit=true, damage=true, confirm=true, hitmark=true, hitmarker=true, register=true, onhit=true, hitconfirmed=true, dealt=true, takedamage=true, damageconfirm=true }
 local function isHitRemoteName(name)
     local lname = name:lower()
     if HIT_REMOTE_NAMES[lname] then return true end
@@ -1067,9 +1099,7 @@ local function getHitRemotes()
     local out, seen = {}, {}
     local function addRemote(d)
         if not d or seen[d] then return end
-        if d:IsA("RemoteEvent") and isHitRemoteName(d.Name) then
-            seen[d] = true; out[#out+1] = d
-        end
+        if d:IsA("RemoteEvent") and isHitRemoteName(d.Name) then seen[d] = true; out[#out+1] = d end
     end
     local lpItems = LP:FindFirstChild("Items")
     if lpItems then for _, d in ipairs(lpItems:GetDescendants()) do addRemote(d) end end
@@ -1081,25 +1111,19 @@ local function getHitRemotes()
     local rsMods = ReplicatedStorage:FindFirstChild("Modules")
     if rsMods then
         local items = rsMods:FindFirstChild("Items")
-        if items then
-            for _, d in ipairs(items:GetDescendants()) do
-                if d:IsA("RemoteEvent") and isHitRemoteName(d.Name) then
-                    local path = d:GetFullName():lower()
-                    if path:find("gun") or path:find("weapon") or path:find("shot") or path:find("bullet") or path:find("utility") then
-                        addRemote(d)
-                    end
-                end
+        if items then for _, d in ipairs(items:GetDescendants()) do
+            if d:IsA("RemoteEvent") and isHitRemoteName(d.Name) then
+                local path = d:GetFullName():lower()
+                if path:find("gun") or path:find("weapon") or path:find("shot") or path:find("bullet") or path:find("utility") then addRemote(d) end
             end
-        end
+        end end
     end
     return out
 end
 local function playHitSound()
     if not CONFIG.hitsoundEnabled then return end
     local s = Instance.new("Sound")
-    s.SoundId = CONFIG.hitsoundId
-    s.Volume = CONFIG.hitsoundVolume
-    s.Parent = SoundService
+    s.SoundId = CONFIG.hitsoundId; s.Volume = CONFIG.hitsoundVolume; s.Parent = SoundService
     s:Play()
     task.delay(2, function() if s then pcall(function() s:Destroy() end) end end)
 end
@@ -1109,13 +1133,10 @@ local function bindOneHitRemote(r)
     bind(r.OnClientEvent, function()
         local now = os.clock()
         if now - (INSTANCE._lastHitSound or 0) < CONFIG.hitsoundThrottleMs/1000 then return end
-        INSTANCE._lastHitSound = now
-        playHitSound()
+        INSTANCE._lastHitSound = now; playHitSound()
     end)
 end
-local function bindHitsound()
-    for _, r in ipairs(getHitRemotes()) do bindOneHitRemote(r) end
-end
+local function bindHitsound() for _, r in ipairs(getHitRemotes()) do bindOneHitRemote(r) end end
 local function rebindHitsoundOnTargets()
     bindHitsound()
     local lpItems = LP:FindFirstChild("Items")
@@ -1132,15 +1153,9 @@ local function rebindHitsoundOnTargets()
         end)
     end
 end
-rebindHitsoundOnTargets()
-bindHitsound()
+rebindHitsoundOnTargets(); bindHitsound()
 bind(LP.CharacterAdded, function() task.wait(1); rebindHitsoundOnTargets() end)
-task.spawn(function()
-    while not Library.Unloaded do
-        task.wait(3)
-        pcall(bindHitsound)
-    end
-end)
+task.spawn(function() while not Library.Unloaded do task.wait(3); pcall(bindHitsound) end end)
 
 -- =========================================================
 -- Weapon Skin / FOV Lock / Long Neck
@@ -1152,9 +1167,7 @@ local function applyWeaponMaterial()
     if not lv then return end
     for _, d in ipairs(lv:GetDescendants()) do
         if d:IsA("BasePart") then
-            if INSTANCE.wmOrig[d] == nil then
-                INSTANCE.wmOrig[d] = { mat = d.Material, color = d.Color }
-            end
+            if INSTANCE.wmOrig[d] == nil then INSTANCE.wmOrig[d] = { mat = d.Material, color = d.Color } end
             pcall(function() d.Material = CONFIG.weaponMaterial; d.Color = CONFIG.weaponColor end)
         end
     end
@@ -1175,8 +1188,7 @@ end
 bind(RunService.Heartbeat, applyFovLock)
 
 local function lnRestorePart(part)
-    local o = INSTANCE.lnOrig[part]
-    if not o then return end
+    local o = INSTANCE.lnOrig[part]; if not o then return end
     if part and part.Parent then pcall(function() part.Size = o.size; part.CFrame = o.cframe; part.Anchored = o.anchored end) end
     INSTANCE.lnOrig[part] = nil
 end
@@ -1186,23 +1198,19 @@ local function lnApplyOne(part)
     if INSTANCE.lnOrig[part] == nil then
         INSTANCE.lnOrig[part] = { size = part.Size, cframe = part.CFrame, anchored = part.Anchored }
     end
-    local o = INSTANCE.lnOrig[part]
-    local baseSize = o.size; local baseCF = o.cframe
+    local o = INSTANCE.lnOrig[part]; local baseSize = o.size; local baseCF = o.cframe
     local h = CONFIG.longNeckHeight; local mode = CONFIG.longNeckMode
     if mode == "stretch" then
         local newSize = Vector3.new(baseSize.X, baseSize.Y + h, baseSize.Z)
-        pcall(function() part.Size = newSize; part.CFrame = baseCF * CFrame.new(0, h / 2, 0) end)
+        pcall(function() part.Size = newSize; part.CFrame = baseCF * CFrame.new(0, h/2, 0) end)
     elseif mode == "lift" then pcall(function() part.CFrame = baseCF * CFrame.new(0, h, 0) end)
     elseif mode == "lower" then pcall(function() part.CFrame = baseCF * CFrame.new(0, -h, 0) end)
     elseif mode == "squash" then
         local newSize = Vector3.new(baseSize.X, baseSize.Y * 0.4, baseSize.Z)
-        pcall(function() part.Size = newSize; part.CFrame = baseCF * CFrame.new(0, (baseSize.Y - newSize.Y) / 2 + h, 0) end)
+        pcall(function() part.Size = newSize; part.CFrame = baseCF * CFrame.new(0, (baseSize.Y - newSize.Y)/2 + h, 0) end)
     end
 end
-local function lnApplyAll()
-    if not CONFIG.longNeckEnabled then return end
-    for _, part in ipairs(findCollisionParts()) do lnApplyOne(part) end
-end
+local function lnApplyAll() if not CONFIG.longNeckEnabled then return end; for _, part in ipairs(findCollisionParts()) do lnApplyOne(part) end end
 local lnConn = nil
 local function lnStartLoop()
     if lnConn then pcall(function() lnConn:Disconnect() end); lnConn = nil end
@@ -1211,17 +1219,14 @@ local function lnStartLoop()
         lnApplyAll()
     end)
 end
-bind(LP.CharacterAdded, function()
-    task.wait(0.8)
-    if CONFIG.longNeckEnabled then table.clear(INSTANCE.lnOrig); lnApplyAll() end
-end)
+bind(LP.CharacterAdded, function() task.wait(0.8); if CONFIG.longNeckEnabled then table.clear(INSTANCE.lnOrig); lnApplyAll() end end)
 
 -- =========================================================
 -- UI
 -- =========================================================
 setProgress(85, "building ui")
 local okW, Window = pcall(function()
-    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v11 · loose-filter · multi-upvalue", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
+    return Library:CreateWindow({ Title="Op1 Complete", Footer="ANON v13 · grapple fly", Icon=95816097006870, NotifySide="Right", ShowCustomCursor=not IS_MOBILE, Resizable=false })
 end)
 if not okW or not Window then
     if LoadStatus then LoadStatus.Text = "UI build FAILED"; LoadStatus.TextColor3 = Color3.fromRGB(255,80,80) end
@@ -1231,6 +1236,7 @@ INSTANCE.Window = Window
 local Tabs = {
     Combat=Window:AddTab("Combat","crosshair"), ESP=Window:AddTab("ESP (Viewmodel)","eye"), Weapon=Window:AddTab("Weapon","target"),
     Movement=Window:AddTab("Movement","move"), LongNeck=Window:AddTab("Long Neck","arrow-up"),
+    Grapple=Window:AddTab("Grapple","anchor"),
     NoClip=Window:AddTab("NoClip","ghost"),
     AntiFX=Window:AddTab("Anti-FX","sun"), AntiLag=Window:AddTab("Anti-Lag","zap-off"),
     Debug=Window:AddTab("Debug","terminal"), ["UI Settings"]=Window:AddTab("UI Settings","settings"),
@@ -1258,6 +1264,10 @@ local function updateLabels()
     if uiRefs.lagFx then uiRefs.lagFx:SetText("PostFX off: "..state.lagCulled) end
     if uiRefs.lnParts then local n=0; for _ in pairs(INSTANCE.lnOrig) do n=n+1 end; uiRefs.lnParts:SetText("LN parts: "..n) end
     if uiRefs.hsBound then local n=0; for _ in pairs(hitsoundBound) do n=n+1 end; uiRefs.hsBound:SetText("Hit remotes: "..n) end
+    if uiRefs.myTeam then uiRefs.myTeam:SetText("My team: "..tostring(workspace:GetAttribute("_Op1MyTeam") or "?")) end
+    if uiRefs.ghStatus then uiRefs.ghStatus:SetText("GH hook: "..tostring(INSTANCE.ghHook).." | fires: "..state.ghFires) end
+    if uiRefs.ghSpeed then uiRefs.ghSpeed:SetText("GH speed: "..tostring(CONFIG.ghSpeedMult).."x") end
+    if uiRefs.ghFly then uiRefs.ghFly:SetText("GH fly: "..tostring(CONFIG.ghFlyEnabled)) end
 end
 
 -- Combat
@@ -1265,6 +1275,7 @@ local St = Tabs.Combat:AddGroupbox({Side="Left", Name="Status", IconName="activi
 uiRefs.target=St:AddLabel("Target: -", false); uiRefs.aims=St:AddLabel("Aim ticks: 0", false); uiRefs.trigs=St:AddLabel("Triggers: 0", false)
 uiRefs.sActor=St:AddLabel("Actor: off", false); uiRefs.sFov=St:AddLabel("Silent FOV: 250px", false)
 uiRefs.wb=St:AddLabel("Wallbang: false", false); uiRefs.fr=St:AddLabel("Fire rate: off", false)
+uiRefs.myTeam=St:AddLabel("My team: ?", false)
 
 local AimG = Tabs.Combat:AddGroupbox({Side="Right", Name="Aimbot", IconName="move"})
 AimG:AddToggle("AimEnabled",{Text="Aimbot", Default=CONFIG.aimEnabled, Callback=function(v) CONFIG.aimEnabled=v; state.aimActive=v end})
@@ -1282,22 +1293,24 @@ SilG:AddToggle("SilentEnabled",{Text="Silent Aim 有効", Default=CONFIG.silentE
     if v and (not INSTANCE.fovGui or not INSTANCE.fovGui.Parent) then buildFovGui() end
     if INSTANCE.fovGui then INSTANCE.fovGui.Enabled = v and CONFIG.fovVisible end
 end})
-SilG:AddToggle("SilentTeamCheck",{Text="Silent Team Check（OFF で全員）", Default=CONFIG.silentTeamCheck, Callback=function(v) CONFIG.silentTeamCheck=v; syncSilentAttrs() end})
+SilG:AddToggle("SilentTeamCheck",{Text="Team Check（多源検出）", Default=CONFIG.silentTeamCheck, Callback=function(v) CONFIG.silentTeamCheck=v; syncSilentAttrs(); refreshFriendList() end})
 SilG:AddSlider("SilentFov",{Text="Silent FOV (px)", Default=250, Min=50, Max=2000, Rounding=0, Suffix="px", Callback=function(v) CONFIG.silentFov=v; syncSilentAttrs() end})
 SilG:AddToggle("FovVisible",{Text="FOV 円を表示", Default=CONFIG.fovVisible, Callback=function(v) setFovVisible(v) end})
 SilG:AddLabel("FOV 色"):AddColorPicker("FovColor",{Default=CONFIG.fovColor, Title="FOV 円の色", Callback=function(c) CONFIG.fovColor=c end})
 SilG:AddDivider()
 SilG:AddToggle("WallbangEnabled",{Text="Wallbang（敵のみ貫通）", Default=CONFIG.wallbangEnabled, Callback=function(v) CONFIG.wallbangEnabled=v; syncSilentAttrs() end})
+SilG:AddButton({Text="チーム情報リフレッシュ", Func=function() refreshFriendList(); Library:Notify({Title="Team", Description="refreshed · "..tostring(workspace:GetAttribute("_Op1MyTeam") or "?"), Time=3}) end})
 SilG:AddButton({Text="Actor V5 インストール", Func=function() local ok,msg=installActorSilent(); Library:Notify({Title="Actor V5", Description=tostring(msg), Time=4}) end})
 SilG:AddButton({Text="状態確認", Func=function()
-    Library:Notify({Title="Silent", Description=("hook=%s v%d sm=%s wb=%s fov=%s fr=%s tc=%s status=%s"):format(
+    Library:Notify({Title="Silent", Description=("hook=%s v%d sm=%s wb=%s fov=%s fr=%s tc=%s status=%s team=%s"):format(
         tostring(INSTANCE.actorHook), state.actorVersion,
         tostring(workspace:GetAttribute("_Op1SilentEnabled")),
         tostring(workspace:GetAttribute("_Op1WallbangEnabled")),
         tostring(workspace:GetAttribute("_Op1SilentFov")),
         tostring(workspace:GetAttribute("_Op1FireRateMult")),
         tostring(workspace:GetAttribute("_Op1SilentTeamCheck")),
-        tostring(workspace:GetAttribute("_Op1ActorV5Status"))), Time=5})
+        tostring(workspace:GetAttribute("_Op1ActorV5Status")),
+        tostring(workspace:GetAttribute("_Op1MyTeam"))), Time=5})
 end})
 
 local TrigG = Tabs.Combat:AddGroupbox({Side="Left", Name="Triggerbot", IconName="mouse-pointer-click"})
@@ -1316,7 +1329,8 @@ ESPSt:AddButton({Text="Viewmodel 一覧をログ", Func=function()
     local V=Workspace:FindFirstChild("Viewmodels"); if not V then print("[Op1C/VM] no Viewmodels"); return end
     for _,vm in ipairs(V:GetDescendants()) do if vm:IsA("Model") then
         local head=vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
-        print(("[Op1C/VM] %s local=%s real=%s head=%s transp=%s"):format(vm.Name,tostring(isLocalViewmodel(vm.Name)),tostring(isRealEnemyModel(vm)),tostring(head~=nil),tostring(head and head.Transparency)))
+        local friend = workspace:GetAttribute("_Op1Friend_"..vm.Name)
+        print(("[Op1C/VM] %s local=%s real=%s friend=%s head=%s transp=%s"):format(vm.Name,tostring(isLocalViewmodel(vm.Name)),tostring(isRealEnemyModel(vm)),tostring(friend),tostring(head~=nil),tostring(head and head.Transparency)))
     end end
 end})
 ESPSt:AddButton({Text="全 VM ESP 再構築", Func=function() clearAllVmESP(); Library:Notify({Title="ESP", Description="rebuilt", Time=2}) end})
@@ -1387,14 +1401,8 @@ TR:AddSlider("TrailFade",{Text="消えるまで", Default=15, Min=3, Max=100, Ro
 TR:AddSlider("TrailMaxDist",{Text="最大距離", Default=500, Min=50, Max=2000, Rounding=0, Suffix=" studs", Callback=function(v) CONFIG.trailMaxDist=v end})
 
 local WM = Tabs.Weapon:AddGroupbox({Side="Right", Name="Weapon Skin", IconName="palette"})
-WM:AddToggle("WeaponMatEnabled",{Text="自武器の素材変更", Default=CONFIG.weaponMaterialEnabled, Callback=function(v)
-    CONFIG.weaponMaterialEnabled=v
-    if v then applyWeaponMaterial() else restoreWeaponMaterial() end
-end})
-WM:AddDropdown("WeaponMat",{Values={"Neon","ForceField","Glass","Plastic","Metal","DiamondPlate","Marble","Granite"}, Default="Neon", Text="素材", Callback=function(v)
-    CONFIG.weaponMaterial = Enum.Material[v] or Enum.Material.Neon
-    if CONFIG.weaponMaterialEnabled then restoreWeaponMaterial(); applyWeaponMaterial() end
-end})
+WM:AddToggle("WeaponMatEnabled",{Text="自武器の素材変更", Default=CONFIG.weaponMaterialEnabled, Callback=function(v) CONFIG.weaponMaterialEnabled=v; if v then applyWeaponMaterial() else restoreWeaponMaterial() end end})
+WM:AddDropdown("WeaponMat",{Values={"Neon","ForceField","Glass","Plastic","Metal","DiamondPlate","Marble","Granite"}, Default="Neon", Text="素材", Callback=function(v) CONFIG.weaponMaterial = Enum.Material[v] or Enum.Material.Neon; if CONFIG.weaponMaterialEnabled then restoreWeaponMaterial(); applyWeaponMaterial() end end})
 WM:AddLabel("色"):AddColorPicker("WeaponColor",{Default=CONFIG.weaponColor, Title="色", Callback=function(c) CONFIG.weaponColor=c; if CONFIG.weaponMaterialEnabled then restoreWeaponMaterial(); applyWeaponMaterial() end end})
 WM:AddButton({Text="即適用", Func=function() restoreWeaponMaterial(); applyWeaponMaterial(); Library:Notify({Title="Skin", Description="applied", Time=2}) end})
 WM:AddButton({Text="元に戻す", Func=function() restoreWeaponMaterial(); Library:Notify({Title="Skin", Description="restored", Time=2}) end})
@@ -1420,16 +1428,41 @@ LNSt:AddButton({Text="collision 列挙", Func=function()
 end})
 LNSt:AddButton({Text="即適用（1回）", Func=function() lnApplyAll(); Library:Notify({Title="LongNeck", Description="applied", Time=2}) end})
 LNSt:AddButton({Text="元に戻す", Func=function() lnRestoreAll(); Library:Notify({Title="LongNeck", Description="restored", Time=2}) end})
-
 local LNMain = Tabs.LongNeck:AddGroupbox({Side="Right", Name="Config", IconName="arrow-up"})
-LNMain:AddToggle("LNEnabled",{Text="Long Neck 有効", Default=CONFIG.longNeckEnabled, Callback=function(v)
-    CONFIG.longNeckEnabled=v
-    if v then lnStartLoop(); lnApplyAll() else lnRestoreAll(); if lnConn then pcall(function() lnConn:Disconnect() end); lnConn=nil end end
-end})
+LNMain:AddToggle("LNEnabled",{Text="Long Neck 有効", Default=CONFIG.longNeckEnabled, Callback=function(v) CONFIG.longNeckEnabled=v; if v then lnStartLoop(); lnApplyAll() else lnRestoreAll(); if lnConn then pcall(function() lnConn:Disconnect() end); lnConn=nil end end end})
 LNMain:AddDropdown("LNMode",{Values={"lift","stretch","lower","squash"}, Default="lift", Text="モード", Callback=function(v) CONFIG.longNeckMode=v; if CONFIG.longNeckEnabled then lnRestoreAll(); lnApplyAll() end end})
 LNMain:AddSlider("LNHeight",{Text="高さ", Default=8, Min=1, Max=100, Rounding=1, Callback=function(v) CONFIG.longNeckHeight=v; if CONFIG.longNeckEnabled then lnRestoreAll(); lnApplyAll() end end})
 LNMain:AddDivider()
 LNMain:AddLabel("lift = 浮かせる / stretch = サイズ伸ばす / lower = 下げる / squash = 潰す")
+
+-- Grapple
+local GHSt = Tabs.Grapple:AddGroupbox({Side="Left", Name="Status", IconName="activity"})
+uiRefs.ghStatus=GHSt:AddLabel("GH hook: false | fires: 0", false)
+uiRefs.ghSpeed=GHSt:AddLabel("GH speed: 1x", false)
+uiRefs.ghFly=GHSt:AddLabel("GH fly: false", false)
+GHSt:AddButton({Text="GrappleHook hook 再インストール", Func=function()
+    local ok,msg = installGrappleHook()
+    Library:Notify({Title="GH", Description=tostring(msg), Time=4})
+end})
+GHSt:AddButton({Text="GrappleHook 状態ダンプ", Func=function()
+    print(("[Op1C/GH] hook=%s fires=%d speed=%.2f fly=%s"):format(
+        tostring(INSTANCE.ghHook), state.ghFires, CONFIG.ghSpeedMult, tostring(CONFIG.ghFlyEnabled)))
+    local ok, mod = pcall(require, ReplicatedStorage.Modules.Items.Item.Utility.GrapplingHook)
+    if ok and type(mod) == "table" then
+        print(("[Op1C/GH] step_render overridden=%s"):format(tostring(mod.step_render ~= INSTANCE.ghOrigStep)))
+        print(("[Op1C/GH] input_render overridden=%s"):format(tostring(mod.input_render ~= INSTANCE.ghOrigInput)))
+    end
+end})
+
+local GHFly = Tabs.Grapple:AddGroupbox({Side="Right", Name="Fly", IconName="anchor"})
+GHFly:AddToggle("GHFlyEnabled",{Text="Grapple Fly（rappeling 中にカメラ方向へ飛ぶ）", Default=CONFIG.ghFlyEnabled, Callback=function(v) CONFIG.ghFlyEnabled=v end})
+GHFly:AddSlider("GHFlySpeed",{Text="Fly 速度 (studs/s)", Default=60, Min=10, Max=300, Rounding=0, Callback=function(v) CONFIG.ghFlySpeed=v end})
+GHFly:AddSlider("GHFlyVertBoost",{Text="垂直ブースト (-1 〜 1)", Default=0, Min=-100, Max=100, Rounding=0, Suffix=" x0.01", Callback=function(v) CONFIG.ghFlyVerticalBoost=v/100 end})
+GHFly:AddToggle("GHFlyUseCamera",{Text="カメラ方向に飛ぶ（OFF でキャラ前方）", Default=CONFIG.ghFlyUseCamera, Callback=function(v) CONFIG.ghFlyUseCamera=v end})
+GHFly:AddDivider()
+GHFly:AddSlider("GHSpeedMult",{Text="Rappel 速度倍率 (1x = 通常)", Default=1, Min=1, Max=10, Rounding=1, Suffix="x", Callback=function(v) CONFIG.ghSpeedMult=v end})
+GHFly:AddDivider()
+GHFly:AddLabel("使い方: GrapplingHook を装備 → Rappel で壁に張り付く → Fly 有効なら Space/WASD でカメラ方向へ移動。速度倍率は通常移動の倍率。")
 
 -- NoClip
 local NcG = Tabs.NoClip:AddGroupbox({Side="Left", Name="NoClip", IconName="ghost"})
@@ -1481,31 +1514,54 @@ Dbg:AddButton({Text="Viewmodel 一覧ダンプ", Func=function()
     local V=Workspace:FindFirstChild("Viewmodels"); if not V then print("[Op1C/VM] no Viewmodels"); return end
     for _,vm in ipairs(V:GetDescendants()) do if vm:IsA("Model") then
         local head=vm:FindFirstChild("head") or vm:FindFirstChild("Head") or vm:FindFirstChild("Root")
-        print(("[Op1C/VM] %s local=%s real=%s head=%s transp=%s"):format(vm.Name,tostring(isLocalViewmodel(vm.Name)),tostring(isRealEnemyModel(vm)),tostring(head~=nil),tostring(head and head.Transparency)))
+        local friend = workspace:GetAttribute("_Op1Friend_"..vm.Name)
+        print(("[Op1C/VM] %s local=%s real=%s friend=%s head=%s transp=%s"):format(vm.Name,tostring(isLocalViewmodel(vm.Name)),tostring(isRealEnemyModel(vm)),tostring(friend),tostring(head~=nil),tostring(head and head.Transparency)))
     end end
 end})
-Dbg:AddButton({Text="装備 Gun 構造ダンプ", Func=function()
-    local vm=Workspace:FindFirstChild("Viewmodels"); local lv=vm and vm:FindFirstChild("LocalViewmodel"); if not lv then print("[Op1C] no LocalViewmodel"); return end
-    for _,child in ipairs(lv:GetChildren()) do
-        if child:IsA("Model") then
-            print(("[Op1C/Gun] model=%s"):format(child:GetFullName()))
-            for _,d in ipairs(child:GetDescendants()) do
-                local tag = d:IsA("NumberValue") and ("val="..tostring(d.Value)) or ""
-                print(("  %s [%s] %s"):format(d:GetFullName(), d.ClassName, tag))
-            end
-            break
+Dbg:AddButton({Text="チーム検出ダンプ", Func=function()
+    refreshFriendList()
+    print(("[Op1C/Team] myTeam="..tostring(workspace:GetAttribute("_Op1MyTeam"))))
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LP then
+            local tid = getTeamId(plr)
+            local friend = workspace:GetAttribute("_Op1Friend_"..plr.Name)
+            print(("[Op1C/Team] %s teamId=%s friend=%s Team=%s TeamColor=%s"):format(plr.Name, tostring(tid), tostring(friend), tostring(plr.Team), tostring(plr.TeamColor)))
         end
     end
 end})
+Dbg:AddButton({Text="装備 Gun 構造ダンプ", Func=function()
+    local vm=Workspace:FindFirstChild("Viewmodels"); local lv=vm and vm:FindFirstChild("LocalViewmodel"); if not lv then print("[Op1C] no LocalViewmodel"); return end
+    for _,child in ipairs(lv:GetChildren()) do if child:IsA("Model") then
+        print(("[Op1C/Gun] model=%s"):format(child:GetFullName()))
+        for _,d in ipairs(child:GetDescendants()) do
+            local tag = d:IsA("NumberValue") and ("val="..tostring(d.Value)) or ""
+            print(("  %s [%s] %s"):format(d:GetFullName(), d.ClassName, tag))
+        end
+        break
+    end end
+end})
 Dbg:AddButton({Text="Silent 状態ダンプ", Func=function()
-    print(("[Op1C/Silent] hook=%s v%d sm=%s wb=%s fov=%s fr=%s tc=%s actorV5=%s"):format(
+    print(("[Op1C/Silent] hook=%s v%d sm=%s wb=%s fov=%s fr=%s tc=%s actorV5=%s team=%s"):format(
         tostring(INSTANCE.actorHook), state.actorVersion,
         tostring(workspace:GetAttribute("_Op1SilentEnabled")),
         tostring(workspace:GetAttribute("_Op1WallbangEnabled")),
         tostring(workspace:GetAttribute("_Op1SilentFov")),
         tostring(workspace:GetAttribute("_Op1FireRateMult")),
         tostring(workspace:GetAttribute("_Op1SilentTeamCheck")),
-        tostring(workspace:GetAttribute("_Op1ActorV5Status"))))
+        tostring(workspace:GetAttribute("_Op1ActorV5Status")),
+        tostring(workspace:GetAttribute("_Op1MyTeam"))))
+end})
+Dbg:AddButton({Text="GrappleHook ダンプ", Func=function()
+    print(("[Op1C/GH] hook=%s fires=%d speed=%.2f fly=%s flySpeed=%d"):format(
+        tostring(INSTANCE.ghHook), state.ghFires, CONFIG.ghSpeedMult, tostring(CONFIG.ghFlyEnabled), CONFIG.ghFlySpeed))
+    local ok, mod = pcall(require, ReplicatedStorage.Modules.Items.Item.Utility.GrapplingHook)
+    if ok and type(mod) == "table" then
+        print(("[Op1C/GH] step_render overridden=%s"):format(tostring(mod.step_render ~= INSTANCE.ghOrigStep)))
+        print(("[Op1C/GH] input_render overridden=%s"):format(tostring(mod.input_render ~= INSTANCE.ghOrigInput)))
+        print(("[Op1C/GH] methods: step_render=%s input_render=%s"):format(typeof(mod.step_render), typeof(mod.input_render)))
+    else
+        print("[Op1C/GH] require failed: "..tostring(mod))
+    end
 end})
 Dbg:AddButton({Text="Actor V5 再インストール", Func=function() local ok,msg=installActorSilent(); Library:Notify({Title="Actor V5", Description=tostring(msg), Time=4}) end})
 Dbg:AddButton({Text="Long Neck リストア", Func=function() lnRestoreAll(); Library:Notify({Title="LongNeck", Description="cleared", Time=2}) end})
@@ -1523,8 +1579,7 @@ end})
 Dbg:AddButton({Text="弾道テスト（正面500stud）", Func=function()
     local from = Camera.CFrame.Position + Camera.CFrame.LookVector * 3
     local to = from + Camera.CFrame.LookVector * 500
-    spawnBulletTrail(from, to)
-    Library:Notify({Title="Trail", Description="spawned", Time=2})
+    spawnBulletTrail(from, to); Library:Notify({Title="Trail", Description="spawned", Time=2})
 end})
 Dbg:AddButton({Text="ヒットリモート一覧", Func=function()
     local list = getHitRemotes()
@@ -1544,10 +1599,8 @@ Library.ToggleKeybind = Options.MenuKeybind
 -- Init + Loading 完了
 -- =========================================================
 setProgress(90, "init")
-ensureEspFolder()
-ensureHLContainer()
-buildFovGui()
-syncSilentAttrs()
+ensureEspFolder(); ensureHLContainer(); buildFovGui(); syncSilentAttrs()
+refreshFriendList()
 
 local zN = scanZeroTargets()
 setProgress(93, "scanning gun values")
@@ -1555,10 +1608,7 @@ local gN = scanGunValues()
 setProgress(95, "installing actor")
 local actorOk, actorMsg = installActorSilent()
 log("Silent", ("actor=%s %s"):format(tostring(actorOk), tostring(actorMsg)))
-scanAllCullable()
-applyVisuals()
-applyFovLock()
-rebindHitsoundOnTargets()
+scanAllCullable(); applyVisuals(); applyFovLock(); rebindHitsoundOnTargets()
 setProgress(100, "ready")
 
 task.delay(0.5, function()
@@ -1575,6 +1625,14 @@ task.delay(0.5, function()
     end
 end)
 
+bind(Players.PlayerAdded, function() task.wait(0.5); refreshFriendList() end)
+bind(Players.PlayerRemoving, function() task.wait(0.1); refreshFriendList() end)
+task.spawn(function()
+    while not Library.Unloaded do
+        task.wait(2); pcall(refreshFriendList)
+    end
+end)
+
 bind(LP.CharacterAdded, function()
     task.wait(1)
     ensureEspFolder(); ensureHLContainer(); buildFovGui()
@@ -1582,7 +1640,7 @@ bind(LP.CharacterAdded, function()
     if CONFIG.noClipEnabled then disableNoClip(); enableNoClip() end
     if CONFIG.weaponMaterialEnabled then applyWeaponMaterial() end
     if CONFIG.longNeckEnabled then table.clear(INSTANCE.lnOrig); lnApplyAll() end
-    rebindHitsoundOnTargets()
+    rebindHitsoundOnTargets(); refreshFriendList()
 end)
 
 task.spawn(function()
@@ -1618,14 +1676,15 @@ Library:OnUnload(function()
     if INSTANCE._itemsWatch then pcall(function() INSTANCE._itemsWatch:Disconnect() end) end
     if INSTANCE._lvWatch then pcall(function() INSTANCE._lvWatch:Disconnect() end) end
     CONFIG.fovLockEnabled = false
+    restoreGrappleHook()
     clearAllVmESP(); unhideAll(); disableNoClip(); restoreAntiLag()
     restoreWeaponMaterial(); lnRestoreAll()
     if INSTANCE.espFolder then pcall(function() INSTANCE.espFolder:Destroy() end) end
     if LoadGui then pcall(function() LoadGui:Destroy() end) end
-    for _,a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo","_Op1ActorV5Status"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
+    for _,a in ipairs({"_Op1SilentEnabled","_Op1SilentFov","_Op1WallbangEnabled","_Op1FireRateMult","_Op1SilentTeamCheck","_Op1ShotTime","_Op1ShotFrom","_Op1ShotTo","_Op1ActorV5Status","_Op1MyTeam"}) do pcall(function() workspace:SetAttribute(a, nil) end) end
     if getgenv then getgenv()._Op1Complete = nil end
     warn("[Op1C] unloaded")
 end)
 
-log("Ready", ("ANON v11 ready · zero=%d gun=%d actor=%s fov=%d hitsound=%s")
-    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, CONFIG.hitsoundId))
+log("Ready", ("ANON v13 ready · zero=%d gun=%d actor=%s fov=%d gh=%s")
+    :format(zN, gN, tostring(INSTANCE.actorHook), CONFIG.fovLockValue, tostring(INSTANCE.ghHook)))
